@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
   <title>施工日誌速記</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -98,6 +100,19 @@
     .date-row span { font-weight: 600; color: #334155; }
     .date-row input[type="date"] { width: auto; padding: 2px 6px; font-size: 12px; }
 
+    /* 當日已有雲端紀錄預覽 */
+    .existing-log-box { background: #fff; border: 1px solid #dbeafe; border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; transition: background 0.15s, border-color 0.15s; }
+    .existing-log-box.has-data { background: #fefce8; border-color: #fde047; }
+    .existing-log-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .existing-log-title { font-weight: 700; color: #334155; font-size: 11px; }
+    .existing-log-box.has-data .existing-log-title { color: #854d0e; }
+    .btn-refresh-day { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .btn-refresh-day:disabled { opacity: 0.5; cursor: not-allowed; }
+    .existing-log-body { color: #64748b; line-height: 1.45; word-break: break-word; }
+    .existing-log-box.has-data .existing-log-body { color: #422006; }
+    .existing-log-body strong { color: #0f172a; }
+    .existing-log-box.has-data .existing-log-body strong { color: #713f12; }
+
     .mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #dbeafe; padding: 4px; border-radius: 8px; }
     .mode-btn { padding: 6px 4px; font-size: 12px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; background: transparent; color: #1e40af; transition: all 0.15s; }
     .mode-btn.active-append { background: #16a34a; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
@@ -181,7 +196,15 @@
 
       <div class="date-row">
         <span>📅 記錄日期：</span>
-        <input id="logDate" type="date">
+        <input id="logDate" type="date" onchange="onDateChange()">
+      </div>
+
+      <div id="existingLogBox" class="existing-log-box">
+        <div class="existing-log-header">
+          <span class="existing-log-title">📋 當日雲端已有紀錄</span>
+          <button id="btnRefreshDay" type="button" class="btn-refresh-day" onclick="fetchCurrentDayLog(true)">👀 查當日</button>
+        </div>
+        <div id="existingLogBody" class="existing-log-body">讀取中...</div>
       </div>
 
       <div class="mode-group">
@@ -237,14 +260,23 @@
     let sitesList = [];
     let currentFilesTab = 'active';
     let cloudFilesData = null;
+    let dayLogReqSeq = 0;
 
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyD2Sc4ZVwMoyr6pWcWXBZemDV12baevG9UF0hjpH3GwKydnIwy50GS7ApTKAuCb8-8uA/exec';
     const DRIVE_FILES_CACHE_KEY = 'cached_drive_files_v1';
+    const SITE_KEYWORDS_MAP_KEY = 'site_keywords_map_v1';
     const DEFAULT_DRIVE_SEARCH_URL = 'https://drive.google.com/drive/folders/1MeueXqvyVkFB-n7p6HCmmkIRPqo_5ICG';
 
-    // 預設初始工地
+    // 預設工地語音關鍵字對照（依 sheetId 保留，避免雲端自動同步時遺失自訂關鍵字）
+    const DEFAULT_KEYWORDS_BY_ID = {
+      "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o": ["板橋電銷", "板橋", "電銷"],
+      "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas": ["永和國光", "永和", "國光"],
+      "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk": ["SME", "sme"]
+    };
+
+    // 預設初始進行中工地
     const DEFAULT_SITES = [
-      { name: "板橋電銷", keywords: ["板橋", "電銷"], sheetId: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o" },
-      { name: "永和國光", keywords: ["永和", "國光"], sheetId: "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas" }
+      { name: "板橋電銷", keywords: ["板橋電銷", "板橋", "電銷"], sheetId: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o" }
     ];
 
     // 離線或尚未完成 GAS 雲端同步時的備援檔案清單
@@ -281,13 +313,37 @@
     const ALL_STANDARD_KEYWORDS = STANDARD_JOBS_CONFIG.flatMap(j => [j.name, ...j.aliases]);
     const CHINESE_NUMS = { '零': 0, '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '半': 0.5 };
 
+    function getGasUrl() {
+      const saved = (localStorage.getItem('gas_backend_url') || '').trim();
+      return saved || DEFAULT_GAS_URL;
+    }
+
+    function loadKeywordsMap() {
+      try {
+        const raw = localStorage.getItem(SITE_KEYWORDS_MAP_KEY);
+        return raw ? { ...DEFAULT_KEYWORDS_BY_ID, ...JSON.parse(raw) } : { ...DEFAULT_KEYWORDS_BY_ID };
+      } catch (e) {
+        return { ...DEFAULT_KEYWORDS_BY_ID };
+      }
+    }
+
+    function saveSiteKeywords(sheetId, keywords) {
+      if (!sheetId || !Array.isArray(keywords)) return;
+      const map = loadKeywordsMap();
+      map[sheetId] = keywords;
+      localStorage.setItem(SITE_KEYWORDS_MAP_KEY, JSON.stringify(map));
+    }
+
     window.onload = () => {
-      document.getElementById('gasUrl').value = localStorage.getItem('gas_backend_url') || '';
+      document.getElementById('gasUrl').value = getGasUrl();
       loadSites();
       loadCachedDriveFiles();
       setTargetDate(new Date());
       setWriteMode('append');
       initSpeech();
+      // 啟動時背景自動同步進行中案場清單並查詢當日雲端紀錄
+      syncDriveFiles(false);
+      fetchCurrentDayLog(false);
     };
 
     // ── 工地清單管理邏輯 ──
@@ -303,6 +359,12 @@
         sitesList = [...DEFAULT_SITES];
         saveSitesToStorage();
       }
+      // 把本機既有關鍵字寫入對照表，供雲端同步時沿用
+      sitesList.forEach(s => {
+        if (s.sheetId && Array.isArray(s.keywords) && s.keywords.length) {
+          saveSiteKeywords(s.sheetId, s.keywords);
+        }
+      });
       renderSitesUI();
     }
 
@@ -331,12 +393,15 @@
         : [name];
       if (!keywords.includes(name)) keywords.unshift(name);
 
-      // 若名稱已存在則更新，否則新增
-      const existingIdx = sitesList.findIndex(s => s.name === name);
+      saveSiteKeywords(sheetId, keywords);
+
+      // 若名稱或 sheetId 已存在則更新，否則新增（標記 manualPinned 避免被自動同步移除）
+      const existingIdx = sitesList.findIndex(s => s.sheetId === sheetId || s.name === name);
+      const entry = { name, keywords, sheetId, manualPinned: true };
       if (existingIdx >= 0) {
-        sitesList[existingIdx] = { name, keywords, sheetId };
+        sitesList[existingIdx] = entry;
       } else {
-        sitesList.push({ name, keywords, sheetId });
+        sitesList.push(entry);
       }
 
       saveSitesToStorage();
@@ -344,6 +409,7 @@
       document.getElementById('newSiteKeywords').value = '';
       document.getElementById('newSiteSheetUrl').value = '';
       document.getElementById('siteSelect').value = name;
+      onSiteSelectChange();
       alert(`✅ 已成功新增工地【${name}】！`);
     }
 
@@ -566,7 +632,11 @@
         return;
       }
       const cleanName = String(rawSiteName || '').trim() || '未命名工地';
-      sitesList.push({ name: cleanName, keywords: [cleanName], sheetId: sheetId });
+      const kwMap = loadKeywordsMap();
+      const keywords = (kwMap[sheetId] && kwMap[sheetId].length) ? [...kwMap[sheetId]] : [cleanName];
+      if (!keywords.includes(cleanName)) keywords.unshift(cleanName);
+      saveSiteKeywords(sheetId, keywords);
+      sitesList.push({ name: cleanName, keywords, sheetId: sheetId, manualPinned: true });
       saveSitesToStorage();
       document.getElementById('siteSelect').value = cleanName;
       onSiteSelectChange();
@@ -575,8 +645,56 @@
       closeFilesModal();
     }
 
+    function syncActiveSitesFromCloud(resp) {
+      if (!resp || !Array.isArray(resp.active)) return;
+      const kwMap = loadKeywordsMap();
+      const prevSelectVal = document.getElementById('siteSelect').value;
+      const prevSiteObj = sitesList.find(s => s.name === prevSelectVal);
+      const prevSheetId = prevSiteObj ? prevSiteObj.sheetId : '';
+
+      const activeIds = new Set();
+      const nextSites = [];
+
+      // 1. 優先放入雲端「進行中」資料夾的所有案場
+      resp.active.forEach(file => {
+        if (!file || !file.id) return;
+        activeIds.add(file.id);
+        const oldEntry = sitesList.find(s => s.sheetId === file.id);
+        const siteName = (oldEntry && oldEntry.manualPinned && oldEntry.name) ? oldEntry.name : (file.siteName || file.name);
+        let keywords = (oldEntry && Array.isArray(oldEntry.keywords) && oldEntry.keywords.length)
+          ? [...oldEntry.keywords]
+          : (kwMap[file.id] ? [...kwMap[file.id]] : [siteName]);
+        if (!keywords.includes(siteName)) keywords.unshift(siteName);
+        saveSiteKeywords(file.id, keywords);
+        nextSites.push({ name: siteName, keywords, sheetId: file.id, fromCloud: true });
+      });
+
+      // 2. 保留使用者手動釘選（例如從設定新增、或手動將已完工案場暫時加回速記）的項目
+      sitesList.forEach(s => {
+        if (s.manualPinned && s.sheetId && !activeIds.has(s.sheetId)) {
+          nextSites.push(s);
+          activeIds.add(s.sheetId);
+        }
+      });
+
+      if (nextSites.length === 0) return;
+
+      sitesList = nextSites;
+      saveSitesToStorage();
+
+      // 若原本選取的案場還在清單中則維持選取；若已移入已完工則自動切換為第一個進行中案場並重查當日
+      const selectEl = document.getElementById('siteSelect');
+      const matched = sitesList.find(s => s.sheetId === prevSheetId);
+      if (matched) {
+        selectEl.value = matched.name;
+      } else if (sitesList[0]) {
+        selectEl.value = sitesList[0].name;
+        onSiteSelectChange();
+      }
+    }
+
     async function syncDriveFiles(isManual) {
-      const gasUrl = (localStorage.getItem('gas_backend_url') || '').trim();
+      const gasUrl = getGasUrl();
       const syncBtn = document.getElementById('btnSyncFiles');
       const metaEl = document.getElementById('filesSyncMeta');
 
@@ -585,9 +703,11 @@
         return;
       }
 
-      syncBtn.disabled = true;
-      syncBtn.textContent = '同步中...';
-      metaEl.textContent = '正在讀取 Google 雲端資料夾...';
+      if (syncBtn) {
+        syncBtn.disabled = true;
+        syncBtn.textContent = '同步中...';
+      }
+      if (metaEl) metaEl.textContent = '正在讀取 Google 雲端資料夾...';
 
       try {
         const sep = gasUrl.includes('?') ? '&' : '?';
@@ -606,6 +726,7 @@
 
         cloudFilesData = resp;
         localStorage.setItem(DRIVE_FILES_CACHE_KEY, JSON.stringify(resp));
+        syncActiveSitesFromCloud(resp);
         setFilesNotice('');
         renderFilesModal();
       } catch (err) {
@@ -618,8 +739,94 @@
         renderFilesModal();
         if (isManual) console.warn('syncDriveFiles error:', errMsg);
       } finally {
-        syncBtn.disabled = false;
-        syncBtn.textContent = '🔄 同步';
+        if (syncBtn) {
+          syncBtn.disabled = false;
+          syncBtn.textContent = '🔄 同步';
+        }
+      }
+    }
+
+    // ── 當日雲端已有紀錄查詢 ──
+    function renderExistingDayLog(dayLog, customMessage, foundRow = true) {
+      const box = document.getElementById('existingLogBox');
+      const body = document.getElementById('existingLogBody');
+      if (!box || !body) return;
+
+      if (customMessage) {
+        box.classList.remove('has-data');
+        body.textContent = customMessage;
+        return;
+      }
+
+      if (!foundRow) {
+        box.classList.remove('has-data');
+        body.textContent = '此日期尚未建立在該案場日曆列位';
+        return;
+      }
+
+      if (!dayLog || !dayLog.hasData) {
+        box.classList.remove('has-data');
+        body.textContent = '尚無紀錄，可直接新增 ✨';
+        return;
+      }
+
+      box.classList.add('has-data');
+      const parts = [];
+      if (dayLog.workers && dayLog.workers.length > 0) {
+        const wStr = dayLog.workers.map(w => `${escapeHtml(w.name)} ${escapeHtml(w.count)}人`).join('、');
+        parts.push(`<div><strong>已記出工：</strong>${wStr}（共 ${escapeHtml(dayLog.totalWorkers)} 人）</div>`);
+      }
+      if (dayLog.mainTask) {
+        parts.push(`<div><strong>已記施工：</strong>${escapeHtml(dayLog.mainTask)}</div>`);
+      }
+      if (dayLog.subTask) {
+        parts.push(`<div><strong>配合項目：</strong>${escapeHtml(dayLog.subTask)}</div>`);
+      }
+      if (dayLog.notes) {
+        parts.push(`<div><strong>備註：</strong>${escapeHtml(dayLog.notes)}</div>`);
+      }
+      body.innerHTML = parts.join('') || '已有紀錄';
+    }
+
+    async function fetchCurrentDayLog(isManual) {
+      const gasUrl = getGasUrl();
+      const selectedName = document.getElementById('siteSelect').value;
+      const siteObj = sitesList.find(s => s.name === selectedName);
+      const targetDate = document.getElementById('logDate').value;
+      const btn = document.getElementById('btnRefreshDay');
+
+      if (!gasUrl || !siteObj || !siteObj.sheetId || !targetDate) {
+        renderExistingDayLog(null, '請先選擇案場與日期');
+        return;
+      }
+
+      const reqId = ++dayLogReqSeq;
+      if (btn) btn.disabled = true;
+      renderExistingDayLog(null, `查詢【${selectedName}】${targetDate.slice(5).replace('-', '/')} 紀錄中...`);
+
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const qs = `action=getDayLog&sheetId=${encodeURIComponent(siteObj.sheetId)}&date=${encodeURIComponent(targetDate)}&site=${encodeURIComponent(selectedName)}&_t=${Date.now()}`;
+        const res = await fetch(`${gasUrl}${sep}${qs}`);
+        const text = await res.text();
+        let resp;
+        try {
+          resp = JSON.parse(text);
+        } catch (e) {
+          throw new Error('後端尚未支援當日查詢');
+        }
+        if (reqId !== dayLogReqSeq) return; // 已有較新的查詢，略過過期結果
+
+        if (resp.status !== 'success') {
+          throw new Error(resp.message || '查詢失敗');
+        }
+        renderExistingDayLog(resp.dayLog, '', resp.foundRow !== false);
+      } catch (err) {
+        if (reqId !== dayLogReqSeq) return;
+        renderExistingDayLog(null, `無法讀取當日紀錄（${err.message || err}）`);
+        if (isManual) console.warn('fetchCurrentDayLog error:', err);
+      } finally {
+        if (reqId === dayLogReqSeq && btn) btn.disabled = false;
       }
     }
 
@@ -630,6 +837,14 @@
         parsedResult.site = selectedName;
         parsedResult.sheetId = siteObj ? siteObj.sheetId : '';
       }
+      fetchCurrentDayLog(false);
+    }
+
+    function onDateChange() {
+      if (parsedResult) {
+        parsedResult.date = document.getElementById('logDate').value;
+      }
+      fetchCurrentDayLog(false);
     }
 
     function setWriteMode(mode) {
@@ -661,8 +876,15 @@
 
     function saveConfig() {
       const u = document.getElementById('gasUrl').value.trim();
-      localStorage.setItem('gas_backend_url', u);
-      alert('GAS 網址已儲存！');
+      if (u) {
+        localStorage.setItem('gas_backend_url', u);
+      } else {
+        localStorage.removeItem('gas_backend_url');
+        document.getElementById('gasUrl').value = DEFAULT_GAS_URL;
+      }
+      syncDriveFiles(false);
+      fetchCurrentDayLog(false);
+      alert('GAS 網址已儲存並重新同步！');
     }
 
     function initSpeech() {
@@ -840,10 +1062,13 @@
       }
       document.getElementById('parsedWorkers').innerText = workerList.length ? workerList.join('、') : '無出工';
       document.getElementById('parsedNotes').innerText = parsedResult.notes || '無';
+
+      // 語音若切換了日期或案場，同步查詢該案場當日既有紀錄以供核對
+      fetchCurrentDayLog(false);
     }
 
     async function sendToCloud() {
-      const gasUrl = (localStorage.getItem('gas_backend_url') || '').trim();
+      const gasUrl = getGasUrl();
       if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
       if (!parsedResult) return alert('尚未有解析資料，請先錄音或手動輸入！');
 
@@ -863,6 +1088,12 @@
         const resp = await res.json();
         alert(resp.message || '已完成同步！');
 
+        if (resp && resp.dayLog) {
+          renderExistingDayLog(resp.dayLog, '', true);
+        } else {
+          fetchCurrentDayLog(false);
+        }
+
         document.getElementById('voiceText').value = '';
         parsedResult = null;
         document.getElementById('parsedTask').innerText = '-';
@@ -872,6 +1103,7 @@
         setWriteMode('append');
       } catch (e) {
         alert('已送出請求！請查看試算表對應日期是否已更新。');
+        fetchCurrentDayLog(false);
       } finally {
         setWriteMode(currentMode);
         sendBtn.disabled = false;
@@ -879,7 +1111,7 @@
     }
 
     async function deleteDayLog() {
-      const gasUrl = (localStorage.getItem('gas_backend_url') || '').trim();
+      const gasUrl = getGasUrl();
       if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
 
       const selectedName = document.getElementById('siteSelect').value;
@@ -903,8 +1135,14 @@
         });
         const resp = await res.json();
         alert(resp.message || '已清空當日紀錄！');
+        if (resp && resp.dayLog) {
+          renderExistingDayLog(resp.dayLog, '', true);
+        } else {
+          fetchCurrentDayLog(false);
+        }
       } catch (e) {
         alert('已送出清空請求！');
+        fetchCurrentDayLog(false);
       } finally {
         delBtn.disabled = false;
       }

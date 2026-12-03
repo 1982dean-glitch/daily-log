@@ -31,7 +31,15 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }
-    return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地與雲端檔案總覽）！");
+    if (action === "getDayLog") {
+      const sheetId = String((e.parameter && e.parameter.sheetId) || "").trim();
+      const dateStr = String((e.parameter && e.parameter.date) || "").trim();
+      const siteName = String((e.parameter && e.parameter.site) || "").trim();
+      const payload = getDayLog_(sheetId, dateStr, siteName);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地、當日查詢與雲端檔案總覽）！");
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
       status: "error",
@@ -147,6 +155,117 @@ function listProjectFiles_() {
   };
 }
 
+const DEFAULT_WORK_HEADERS = ["大工", "小工", "隔間", "油漆", "木工", "金屬", "泥作", "機電", "清運"];
+
+function openLogSheet_(sheetId) {
+  const ss = SpreadsheetApp.openById(sheetId);
+  return ss.getSheetByName("曆(實際出工)") || ss.getSheets()[0];
+}
+
+function readSheetHeaders_(sheet) {
+  return sheet.getRange(1, 4, 1, 9).getDisplayValues()[0].map((h, idx) => {
+    const clean = String(h || "").trim();
+    return clean || DEFAULT_WORK_HEADERS[idx];
+  });
+}
+
+function findTargetRow_(sheet, dateStr) {
+  const dateParts = String(dateStr || "").split('-');
+  if (dateParts.length < 3) {
+    throw new Error("日期格式錯誤，應為 YYYY-MM-DD！");
+  }
+  const targetMonth = parseInt(dateParts[1], 10);
+  const targetDay = parseInt(dateParts[2], 10);
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 4) {
+    return { targetRow: -1, targetMonth: targetMonth, targetDay: targetDay };
+  }
+
+  const displayValues = sheet.getRange(1, 2, lastRow, 1).getDisplayValues();
+  const rawValues = sheet.getRange(1, 2, lastRow, 1).getValues();
+
+  let targetRow = -1;
+  for (let i = 3; i < lastRow; i++) {
+    const disp = String(displayValues[i][0] || "").trim();
+    const raw = rawValues[i][0];
+
+    if (raw instanceof Date && (raw.getMonth() + 1) === targetMonth && raw.getDate() === targetDay) {
+      targetRow = i + 1;
+      break;
+    }
+    if (disp) {
+      const regex = new RegExp(`(^|/|-)${targetMonth}/0?${targetDay}($|\\s)`);
+      if (regex.test(disp) || disp === `${targetMonth}/${targetDay}` || disp === `${targetMonth}/0${targetDay}`) {
+        targetRow = i + 1;
+        break;
+      }
+    }
+  }
+
+  return { targetRow: targetRow, targetMonth: targetMonth, targetDay: targetDay };
+}
+
+function readDayLogRow_(sheet, targetRow, sheetHeaders) {
+  const row = sheet.getRange(targetRow, 4, 1, 13).getValues()[0];
+  const workers = [];
+  let totalWorkers = 0;
+
+  for (let i = 0; i < 9; i++) {
+    const count = Number(row[i]) || 0;
+    if (count > 0) {
+      workers.push({ name: sheetHeaders[i], count: count });
+      totalWorkers += count;
+    }
+  }
+  const otherCount = Number(row[9]) || 0;
+  if (otherCount > 0) {
+    workers.push({ name: "其他", count: otherCount });
+    totalWorkers += otherCount;
+  }
+
+  const mainTask = String(row[10] || "").trim();
+  const subTask = String(row[11] || "").trim();
+  const notes = String(row[12] || "").trim();
+  const hasData = totalWorkers > 0 || Boolean(mainTask || subTask || notes);
+
+  return {
+    hasData: hasData,
+    totalWorkers: totalWorkers,
+    workers: workers,
+    mainTask: mainTask,
+    subTask: subTask,
+    notes: notes
+  };
+}
+
+function getDayLog_(rawSheetId, dateStr, siteName) {
+  const sheetId = (rawSheetId || SITES_MAP[siteName] || "").trim();
+  if (!sheetId) {
+    throw new Error("缺少試算表 ID，無法查詢當日紀錄！");
+  }
+  const sheet = openLogSheet_(sheetId);
+  const { targetRow, targetMonth, targetDay } = findTargetRow_(sheet, dateStr);
+  if (targetRow === -1) {
+    return {
+      status: "success",
+      foundRow: false,
+      date: dateStr,
+      displayDate: `${targetMonth}/${targetDay}`,
+      dayLog: null
+    };
+  }
+  const sheetHeaders = readSheetHeaders_(sheet);
+  const dayLog = readDayLogRow_(sheet, targetRow, sheetHeaders);
+  return {
+    status: "success",
+    foundRow: true,
+    date: dateStr,
+    displayDate: `${targetMonth}/${targetDay}`,
+    dayLog: dayLog
+  };
+}
+
 function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
@@ -154,7 +273,7 @@ function doPost(e) {
     }
 
     const data = JSON.parse(e.postData.contents);
-    const siteName = data.site || "永和國光";
+    const siteName = data.site || "板橋電銷";
     // 優先使用前端動態傳入的 sheetId，若無則讀取預設對照表
     const sheetId = (data.sheetId || SITES_MAP[siteName] || "").trim();
 
@@ -162,55 +281,24 @@ function doPost(e) {
       throw new Error(`找不到【${siteName}】對應的試算表 ID，請至 App 設定中確認！`);
     }
 
-    const ss = SpreadsheetApp.openById(sheetId);
-    let sheet = ss.getSheetByName("曆(實際出工)") || ss.getSheets()[0];
-
-    // 解析目標日期
-    const dateParts = data.date.split('-');
-    const targetMonth = parseInt(dateParts[1], 10);
-    const targetDay = parseInt(dateParts[2], 10);
-
-    const lastRow = sheet.getLastRow();
-    const displayValues = sheet.getRange(1, 2, lastRow, 1).getDisplayValues();
-    const rawValues = sheet.getRange(1, 2, lastRow, 1).getValues();
-
-    let targetRow = -1;
-    for (let i = 3; i < lastRow; i++) {
-      const disp = displayValues[i][0].trim();
-      const raw = rawValues[i][0];
-
-      if (raw instanceof Date && (raw.getMonth() + 1) === targetMonth && raw.getDate() === targetDay) {
-        targetRow = i + 1;
-        break;
-      }
-      if (disp) {
-        const regex = new RegExp(`(^|/|-)${targetMonth}/0?${targetDay}($|\\s)`);
-        if (regex.test(disp) || disp === `${targetMonth}/${targetDay}` || disp === `${targetMonth}/0${targetDay}`) {
-          targetRow = i + 1;
-          break;
-        }
-      }
-    }
+    const sheet = openLogSheet_(sheetId);
+    const { targetRow, targetMonth, targetDay } = findTargetRow_(sheet, data.date);
 
     if (targetRow === -1) {
       throw new Error(`在工作表中找不到【${targetMonth}/${targetDay}】對應的列位！`);
     }
+
+    const sheetHeaders = readSheetHeaders_(sheet);
 
     // ── 分支 1：清空當日紀錄 (D~P 共 13 欄) ──
     if (data.action === "delete") {
       sheet.getRange(targetRow, 4, 1, 13).clearContent();
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
-        message: `已完全清空【${siteName}】（${targetMonth}/${targetDay}）的出工與施作內容！`
+        message: `已完全清空【${siteName}】（${targetMonth}/${targetDay}）的出工與施作內容！`,
+        dayLog: readDayLogRow_(sheet, targetRow, sheetHeaders)
       })).setMimeType(ContentService.MimeType.JSON);
     }
-
-    // 動態讀取該工地試算表第 1 列 D1:L1（9 大工種標題），兼容各案場自訂工種（例如板橋電銷 I 欄為「空調」、永和國光為「金屬」）
-    const DEFAULT_HEADERS = ["大工", "小工", "隔間", "油漆", "木工", "金屬", "泥作", "機電", "清運"];
-    const sheetHeaders = sheet.getRange(1, 4, 1, 9).getDisplayValues()[0].map((h, idx) => {
-      const clean = String(h || "").trim();
-      return clean || DEFAULT_HEADERS[idx];
-    });
 
     // 常見別名正規化（兼容未更新快取的舊版手機前端）
     const ALIAS_TO_CANONICAL = {
@@ -293,7 +381,8 @@ function doPost(e) {
 
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
-        message: `✏️ 已【覆蓋修正】${siteName}（${targetMonth}/${targetDay}）紀錄！`
+        message: `✏️ 已【覆蓋修正】${siteName}（${targetMonth}/${targetDay}）紀錄！`,
+        dayLog: readDayLogRow_(sheet, targetRow, sheetHeaders)
       })).setMimeType(ContentService.MimeType.JSON);
     } else {
       // ── 分支 3：累加附加模式 ──
@@ -321,7 +410,8 @@ function doPost(e) {
 
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
-        message: `➕ 已【累加新增】至 ${siteName}（${targetMonth}/${targetDay}），既有資料已保留！`
+        message: `➕ 已【累加新增】至 ${siteName}（${targetMonth}/${targetDay}），既有資料已保留！`,
+        dayLog: readDayLogRow_(sheet, targetRow, sheetHeaders)
       })).setMimeType(ContentService.MimeType.JSON);
     }
   } catch (err) {

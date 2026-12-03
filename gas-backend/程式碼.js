@@ -1,0 +1,194 @@
+// 預設備用對照表
+const SITES_MAP = {
+  "永和國光": "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas",
+  "板橋電銷": "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o"
+};
+
+function doGet(e) {
+  return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地）！");
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      throw new Error("未接收到任何有效資料！");
+    }
+
+    const data = JSON.parse(e.postData.contents);
+    const siteName = data.site || "永和國光";
+    // 優先使用前端動態傳入的 sheetId，若無則讀取預設對照表
+    const sheetId = (data.sheetId || SITES_MAP[siteName] || "").trim();
+
+    if (!sheetId) {
+      throw new Error(`找不到【${siteName}】對應的試算表 ID，請至 App 設定中確認！`);
+    }
+
+    const ss = SpreadsheetApp.openById(sheetId);
+    let sheet = ss.getSheetByName("曆(實際出工)") || ss.getSheets()[0];
+
+    // 解析目標日期
+    const dateParts = data.date.split('-');
+    const targetMonth = parseInt(dateParts[1], 10);
+    const targetDay = parseInt(dateParts[2], 10);
+
+    const lastRow = sheet.getLastRow();
+    const displayValues = sheet.getRange(1, 2, lastRow, 1).getDisplayValues();
+    const rawValues = sheet.getRange(1, 2, lastRow, 1).getValues();
+
+    let targetRow = -1;
+    for (let i = 3; i < lastRow; i++) {
+      const disp = displayValues[i][0].trim();
+      const raw = rawValues[i][0];
+
+      if (raw instanceof Date && (raw.getMonth() + 1) === targetMonth && raw.getDate() === targetDay) {
+        targetRow = i + 1;
+        break;
+      }
+      if (disp) {
+        const regex = new RegExp(`(^|/|-)${targetMonth}/0?${targetDay}($|\\s)`);
+        if (regex.test(disp) || disp === `${targetMonth}/${targetDay}` || disp === `${targetMonth}/0${targetDay}`) {
+          targetRow = i + 1;
+          break;
+        }
+      }
+    }
+
+    if (targetRow === -1) {
+      throw new Error(`在工作表中找不到【${targetMonth}/${targetDay}】對應的列位！`);
+    }
+
+    // ── 分支 1：清空當日紀錄 (D~P 共 13 欄) ──
+    if (data.action === "delete") {
+      sheet.getRange(targetRow, 4, 1, 13).clearContent();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        message: `已完全清空【${siteName}】（${targetMonth}/${targetDay}）的出工與施作內容！`
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 動態讀取該工地試算表第 1 列 D1:L1（9 大工種標題），兼容各案場自訂工種（例如板橋電銷 I 欄為「空調」、永和國光為「金屬」）
+    const DEFAULT_HEADERS = ["大工", "小工", "隔間", "油漆", "木工", "金屬", "泥作", "機電", "清運"];
+    const sheetHeaders = sheet.getRange(1, 4, 1, 9).getDisplayValues()[0].map((h, idx) => {
+      const clean = String(h || "").trim();
+      return clean || DEFAULT_HEADERS[idx];
+    });
+
+    // 常見別名正規化（兼容未更新快取的舊版手機前端）
+    const ALIAS_TO_CANONICAL = {
+      "冷氣": "空調", "冷氣工": "空調", "空調工": "空調", "空調師傅": "空調", "冷氣師傅": "空調",
+      "鐵工": "金屬", "鐵件": "金屬", "金屬工": "金屬", "鐵工師傅": "金屬"
+    };
+
+    // 彙整本次傳入的所有工種與人數（標準工種 + 自訂工種）
+    const allReported = {};
+    const addReported = (name, val) => {
+      let key = String(name || "").trim();
+      const num = Number(val) || 0;
+      if (!key || num <= 0) return;
+      if (ALIAS_TO_CANONICAL[key] && sheetHeaders.indexOf(ALIAS_TO_CANONICAL[key]) !== -1) {
+        key = ALIAS_TO_CANONICAL[key];
+      }
+      allReported[key] = (allReported[key] || 0) + num;
+    };
+
+    const w = data.workers || {};
+    Object.keys(w).forEach(jobName => addReported(jobName, w[jobName]));
+
+    const cw = data.customWorkers || {};
+    const hasCustomWorkersObj = Object.keys(cw).length > 0;
+    if (hasCustomWorkersObj) {
+      Object.keys(cw).forEach(jobName => addReported(jobName, cw[jobName]));
+    } else if (data.otherDetails) {
+      // 相容舊版前端：從 otherDetails（如 "空調: 2人、玻璃: 1人"）拆解工種與人數
+      String(data.otherDetails).split(/[、,，;；]+/).forEach(part => {
+        const m = part.trim().match(/^(.+?)[:：]\s*([0-9]+(?:\.[0-9]+)?)/);
+        if (m) addReported(m[1], m[2]);
+      });
+    }
+
+    // 依該表 D1:L1 實際標題分配至對應欄位；無對應欄位的工種才歸入 M 欄（其他）
+    const newWorkerCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; // D~L (0..8) + M 其他 (9)
+    const unmatchedOtherDetails = [];
+
+    Object.keys(allReported).forEach(jobName => {
+      const count = allReported[jobName];
+      const colIdx = sheetHeaders.indexOf(jobName);
+      if (colIdx !== -1) {
+        newWorkerCounts[colIdx] += count;
+      } else {
+        newWorkerCounts[9] += count;
+        unmatchedOtherDetails.push(`${jobName}: ${count}人`);
+      }
+    });
+
+    // 若舊版前端有傳 otherWorkers 但未附明細，補上差額至 M 欄
+    if (!hasCustomWorkersObj && !data.otherDetails && Number(data.otherWorkers) > 0) {
+      newWorkerCounts[9] += Number(data.otherWorkers);
+    }
+
+    const newMainTask = (data.mainTask || "").trim();
+    const newSubTask = (data.subTask || "").trim();
+
+    // 清理前端可能自動帶入的 [其他工班] 標籤，避免重複或已歸入標準欄時殘留備註
+    let rawNotes = (data.notes || "").trim();
+    if (rawNotes.startsWith("[其他工班]")) {
+      rawNotes = "";
+    }
+    let newNotes = rawNotes;
+    if (unmatchedOtherDetails.length > 0) {
+      const otherNote = `[其他工班] ${unmatchedOtherDetails.join("、")}`;
+      if (!newNotes.includes(otherNote)) {
+        newNotes = newNotes ? `${newNotes}；${otherNote}` : otherNote;
+      }
+    }
+
+    const mode = data.mode || "append";
+
+    if (mode === "overwrite") {
+      // ── 分支 2：覆蓋修正模式 ──
+      const rowOutput = newWorkerCounts.map(n => n > 0 ? n : "");
+      sheet.getRange(targetRow, 4, 1, 10).setValues([rowOutput]);
+      sheet.getRange(targetRow, 14).setValue(newMainTask);
+      sheet.getRange(targetRow, 15).setValue(newSubTask);
+      sheet.getRange(targetRow, 16).setValue(newNotes);
+
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        message: `✏️ 已【覆蓋修正】${siteName}（${targetMonth}/${targetDay}）紀錄！`
+      })).setMimeType(ContentService.MimeType.JSON);
+    } else {
+      // ── 分支 3：累加附加模式 ──
+      const existingRange = sheet.getRange(targetRow, 4, 1, 13).getValues()[0];
+
+      const mergedWorkers = [];
+      for (let idx = 0; idx < 10; idx++) {
+        const oldVal = Number(existingRange[idx]) || 0;
+        const sumVal = oldVal + newWorkerCounts[idx];
+        mergedWorkers.push(sumVal > 0 ? sumVal : "");
+      }
+      sheet.getRange(targetRow, 4, 1, 10).setValues([mergedWorkers]);
+
+      const mergeText = (oldStr, addStr, sep) => {
+        const o = String(oldStr || "").trim();
+        const a = String(addStr || "").trim();
+        if (!o) return a;
+        if (!a || o === a) return o;
+        return `${o}${sep}${a}`;
+      };
+
+      sheet.getRange(targetRow, 14).setValue(mergeText(existingRange[10], newMainTask, "、"));
+      sheet.getRange(targetRow, 15).setValue(mergeText(existingRange[11], newSubTask, "、"));
+      sheet.getRange(targetRow, 16).setValue(mergeText(existingRange[12], newNotes, "；"));
+
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        message: `➕ 已【累加新增】至 ${siteName}（${targetMonth}/${targetDay}），既有資料已保留！`
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}

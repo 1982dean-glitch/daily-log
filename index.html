@@ -174,6 +174,7 @@
       { name: "油漆", aliases: ["油漆", "油漆工", "油漆師傅", "漆作", "塗裝", "油漆工班"] },
       { name: "木工", aliases: ["木工", "木作", "木工師傅", "木工工班"] },
       { name: "金屬", aliases: ["金屬", "鐵件", "鐵工", "金屬工", "鐵工師傅"] },
+      { name: "空調", aliases: ["空調", "冷氣", "空調工", "冷氣工", "空調師傅", "冷氣師傅", "空調工班", "冷氣工班"] },
       { name: "泥作", aliases: ["泥作", "泥水", "泥作工", "泥作師傅", "泥工", "泥水工"] },
       { name: "機電", aliases: ["機電", "水電", "水電工", "水電師傅", "電工", "水電工班"] },
       { name: "清運", aliases: ["清運", "清潔", "垃圾車", "廢料清運", "清運車"] }
@@ -439,13 +440,14 @@
         }
       });
 
-      // 4. 提取新工項歸入「其他」
+      // 4. 提取新工項歸入「其他」（同時保留結構化 customWorkers 供後端依試算表表頭自動配對）
       let otherWorkers = 0;
       let otherDetails = [];
+      let customWorkers = {};
       const customJobPattern = /([\u4e00-\u9fa5]{2,4})\s*([0-9]+(?:\.[0-9]+)?|[一二兩三四五六七八九十半])\s*(?:人|個|位|車)?/g;
-      let customMatch;
+      const customMatches = [...remainingText.matchAll(customJobPattern)];
 
-      while ((customMatch = customJobPattern.exec(remainingText)) !== null) {
+      for (const customMatch of customMatches) {
         const jobName = customMatch[1];
         const rawNum = customMatch[2];
         const count = CHINESE_NUMS[rawNum] !== undefined ? CHINESE_NUMS[rawNum] : (parseFloat(rawNum) || 0);
@@ -460,6 +462,7 @@
         }
 
         otherWorkers += count;
+        customWorkers[jobName] = (customWorkers[jobName] || 0) + count;
         otherDetails.push(`${jobName}: ${count}人`);
         remainingText = remainingText.replace(customMatch[0], ' ');
       }
@@ -483,6 +486,7 @@
         date: document.getElementById('logDate').value,
         mode: currentMode,
         workers: workers,
+        customWorkers: customWorkers,
         otherWorkers: otherWorkers,
         otherDetails: otherDetails.join('、'),
         mainTask: cleanTask || "",

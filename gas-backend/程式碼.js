@@ -1,11 +1,150 @@
 // 預設備用對照表
 const SITES_MAP = {
+  "板橋電銷": "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o",
   "永和國光": "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas",
-  "板橋電銷": "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o"
+  "SME": "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk"
 };
 
+// 雲端資料夾設定（透過錨點試算表自動定位「施工日誌」與其下「已完工」資料夾）
+const MAIN_FOLDER_NAME = "施工日誌";
+const COMPLETED_FOLDER_NAME = "已完工";
+const ANCHOR_SHEET_IDS = [
+  "1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s", // 施工日誌-全案場總表
+  "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o", // 日誌-板橋電銷
+  "1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70"  // 日誌-範本
+];
+
+/**
+ * 首次啟用 Google 雲端硬碟檔案總覽時，可在 Apps Script 編輯器手動執行此函式一次以完成授權。
+ */
+function authorizeDrive() {
+  const result = listProjectFiles_();
+  Logger.log(JSON.stringify(result, null, 2));
+  return result;
+}
+
 function doGet(e) {
-  return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地）！");
+  try {
+    const action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : "";
+    if (action === "listFiles") {
+      const payload = listProjectFiles_();
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地與雲端檔案總覽）！");
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function resolveProjectFolders_() {
+  let mainFolder = null;
+  let fallbackFolder = null;
+
+  for (let i = 0; i < ANCHOR_SHEET_IDS.length; i++) {
+    try {
+      const file = DriveApp.getFileById(ANCHOR_SHEET_IDS[i]);
+      const parents = file.getParents();
+      while (parents.hasNext()) {
+        const parent = parents.next();
+        if (!fallbackFolder) fallbackFolder = parent;
+        if (parent.getName() === MAIN_FOLDER_NAME) {
+          mainFolder = parent;
+          break;
+        }
+      }
+      if (mainFolder) break;
+    } catch (e) {
+      // 略過無權限或已移動的錨點檔案，繼續嘗試下一個
+    }
+  }
+
+  if (!mainFolder) {
+    const foldersByName = DriveApp.getFoldersByName(MAIN_FOLDER_NAME);
+    if (foldersByName.hasNext()) {
+      mainFolder = foldersByName.next();
+    } else if (fallbackFolder) {
+      mainFolder = fallbackFolder;
+    }
+  }
+
+  if (!mainFolder) {
+    throw new Error(`找不到【${MAIN_FOLDER_NAME}】雲端資料夾，請確認檔案位置與權限！`);
+  }
+
+  let completedFolder = null;
+  const subFolders = mainFolder.getFoldersByName(COMPLETED_FOLDER_NAME);
+  if (subFolders.hasNext()) {
+    completedFolder = subFolders.next();
+  }
+
+  return { mainFolder: mainFolder, completedFolder: completedFolder };
+}
+
+function deriveSiteName_(fileName) {
+  return String(fileName || "")
+    .replace(/^(施工日誌|日誌)\s*[-－—_]\s*/, "")
+    .trim() || String(fileName || "");
+}
+
+function collectSheetFiles_(folder) {
+  const items = [];
+  if (!folder) return items;
+  const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+  while (files.hasNext()) {
+    const f = files.next();
+    if (f.isTrashed()) continue;
+    const updated = f.getLastUpdated();
+    const name = f.getName();
+    items.push({
+      id: f.getId(),
+      name: name,
+      siteName: deriveSiteName_(name),
+      url: f.getUrl(),
+      updatedAt: Utilities.formatDate(updated, "Asia/Taipei", "yyyy/MM/dd HH:mm"),
+      updatedTs: updated.getTime()
+    });
+  }
+  items.sort((a, b) => b.updatedTs - a.updatedTs);
+  return items;
+}
+
+function listProjectFiles_() {
+  const { mainFolder, completedFolder } = resolveProjectFolders_();
+  const rootSheets = collectSheetFiles_(mainFolder);
+
+  const active = [];
+  const reference = [];
+  rootSheets.forEach(item => {
+    if (/(總表|範本|模板|架構)/.test(item.name)) {
+      reference.push(item);
+    } else {
+      active.push(item);
+    }
+  });
+
+  const completed = collectSheetFiles_(completedFolder);
+
+  return {
+    status: "success",
+    mainFolder: {
+      id: mainFolder.getId(),
+      name: mainFolder.getName(),
+      url: mainFolder.getUrl()
+    },
+    completedFolder: completedFolder ? {
+      id: completedFolder.getId(),
+      name: completedFolder.getName(),
+      url: completedFolder.getUrl()
+    } : null,
+    active: active,
+    completed: completed,
+    reference: reference,
+    syncedAt: Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy/MM/dd HH:mm:ss")
+  };
 }
 
 function doPost(e) {

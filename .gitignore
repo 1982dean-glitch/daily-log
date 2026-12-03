@@ -1,3 +1,6 @@
 ﻿.clasp.json
 node_modules/
 *.tmp
+*.gsheet
+已完工/
+

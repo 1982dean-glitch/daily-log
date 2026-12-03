@@ -32,7 +32,49 @@
     .site-item-info { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
     .site-item-name { font-weight: 700; color: #0f172a; }
     .site-item-sub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .btn-remove-site { background: #fee2e2; color: #dc2626; border: none; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; margin-left: 8px; }
+    .site-item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: 8px; }
+    .btn-open-site { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 700; text-decoration: none; }
+    .btn-remove-site { background: #fee2e2; color: #dc2626; border: none; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+
+    /* 案件檔案快捷列 */
+    .quick-files-bar { display: flex; gap: 8px; }
+    .btn-files-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+    .btn-files-main:active { background: #dbeafe; }
+    .btn-drive-direct { display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
+    .btn-drive-direct:active { background: #e2e8f0; }
+
+    /* 案件檔案總覽彈窗 */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: flex-end; justify-content: center; z-index: 1000; padding: 12px; }
+    .modal-overlay.open { display: flex; }
+    @media (min-width: 520px) { .modal-overlay { align-items: center; } }
+    .modal-sheet { width: 100%; max-width: 448px; max-height: 85vh; background: #fff; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; gap: 8px; }
+    .modal-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .modal-title-wrap h2 { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .modal-sync-meta { font-size: 11px; color: #64748b; }
+    .modal-header-actions { display: flex; align-items: center; gap: 6px; }
+    .btn-icon { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-icon:disabled { opacity: 0.5; cursor: not-allowed; }
+    .modal-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .drive-folder-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .drive-folder-link { flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
+    .drive-folder-link.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .files-notice { font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; display: none; }
+    .files-notice.show { display: block; }
+    .files-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+    .files-tab { border: none; background: transparent; color: #475569; font-size: 12px; font-weight: 700; padding: 7px 4px; border-radius: 7px; cursor: pointer; }
+    .files-tab.active { background: #fff; color: #1d4ed8; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .files-list { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+    .file-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+    .file-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .file-card-name { font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-all; }
+    .file-card-meta { font-size: 11px; color: #64748b; }
+    .file-badge-synced { font-size: 10px; padding: 2px 6px; border-radius: 9999px; background: #dcfce7; color: #15803d; font-weight: 700; white-space: nowrap; }
+    .file-card-actions { display: flex; gap: 6px; }
+    .btn-file-open { flex: 1; text-align: center; background: #2563eb; color: #fff; border: none; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
+    .btn-file-use { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-file-use.added { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .files-empty { text-align: center; color: #94a3b8; font-size: 12px; padding: 28px 12px; }
 
     .mic-section { display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
     .mic-btn { width: 92px; height: 92px; border-radius: 50%; background: #2563eb; color: #fff; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 15px -3px rgba(37,99,235,0.35); cursor: pointer; transition: all 0.2s ease; }
@@ -75,6 +117,12 @@
     <div class="header">
       <h1>🏗️ 施工日誌速記</h1>
       <span id="statusTag" class="badge">本機極速版</span>
+    </div>
+
+    <!-- 案件檔案總覽與雲端捷徑 -->
+    <div class="quick-files-bar">
+      <button type="button" onclick="openFilesModal()" class="btn-files-main">📂 案件檔案總覽</button>
+      <a id="quickDriveLink" href="https://drive.google.com/drive/search?q=%E6%96%BD%E5%B7%A5%E6%97%A5%E8%AA%8C" target="_blank" rel="noopener noreferrer" class="btn-drive-direct">☁️ 雲端 ↗</a>
     </div>
 
     <!-- 系統設定與工地管理展開區 -->
@@ -154,18 +202,68 @@
     </div>
   </div>
 
+  <!-- 案件檔案總覽彈窗 -->
+  <div id="filesModal" class="modal-overlay" onclick="handleModalBackdropClick(event)">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2>📂 所有案件檔案</h2>
+          <span id="filesSyncMeta" class="modal-sync-meta">載入中...</span>
+        </div>
+        <div class="modal-header-actions">
+          <button id="btnSyncFiles" type="button" class="btn-icon" onclick="syncDriveFiles(true)">🔄 同步</button>
+          <button type="button" class="btn-icon" onclick="closeFilesModal()">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="driveFolderLinks" class="drive-folder-links"></div>
+        <div id="filesNotice" class="files-notice"></div>
+        <input id="filesSearchInput" type="text" placeholder="🔍 搜尋案場或檔案名稱..." oninput="renderFilesList()">
+        <div class="files-tabs">
+          <button id="tabActive" type="button" class="files-tab active" onclick="switchFilesTab('active')">🚧 進行中 (0)</button>
+          <button id="tabCompleted" type="button" class="files-tab" onclick="switchFilesTab('completed')">✅ 已完工 (0)</button>
+          <button id="tabReference" type="button" class="files-tab" onclick="switchFilesTab('reference')">📋 總表範本 (0)</button>
+        </div>
+        <div id="filesListContainer" class="files-list"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let recognition = null;
     let isRecording = false;
     let parsedResult = null;
     let currentMode = 'append';
     let sitesList = [];
+    let currentFilesTab = 'active';
+    let cloudFilesData = null;
+
+    const DRIVE_FILES_CACHE_KEY = 'cached_drive_files_v1';
+    const DEFAULT_DRIVE_SEARCH_URL = 'https://drive.google.com/drive/search?q=%E6%96%BD%E5%B7%A5%E6%97%A5%E8%AA%8C';
 
     // 預設初始工地
     const DEFAULT_SITES = [
-      { name: "永和國光", keywords: ["永和", "國光"], sheetId: "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas" },
-      { name: "板橋電銷", keywords: ["板橋", "電銷"], sheetId: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o" }
+      { name: "板橋電銷", keywords: ["板橋", "電銷"], sheetId: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o" },
+      { name: "永和國光", keywords: ["永和", "國光"], sheetId: "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas" }
     ];
+
+    // 離線或尚未完成 GAS 雲端同步時的備援檔案清單
+    const FALLBACK_CLOUD_FILES = {
+      mainFolder: { name: "施工日誌", url: DEFAULT_DRIVE_SEARCH_URL },
+      completedFolder: null,
+      active: [
+        { id: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o", name: "日誌-板橋電銷", siteName: "板橋電銷", url: "https://docs.google.com/spreadsheets/d/1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o/edit", updatedAt: "本機清單" }
+      ],
+      completed: [
+        { id: "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas", name: "日誌-永和國光防火門、隔間", siteName: "永和國光防火門、隔間", url: "https://docs.google.com/spreadsheets/d/1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas/edit", updatedAt: "本機清單" },
+        { id: "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk", name: "日誌-SME", siteName: "SME", url: "https://docs.google.com/spreadsheets/d/1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk/edit", updatedAt: "本機清單" }
+      ],
+      reference: [
+        { id: "1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s", name: "施工日誌-全案場總表", siteName: "全案場總表", url: "https://docs.google.com/spreadsheets/d/1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s/edit", updatedAt: "本機清單" },
+        { id: "1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70", name: "日誌-範本", siteName: "範本", url: "https://docs.google.com/spreadsheets/d/1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70/edit", updatedAt: "本機清單" }
+      ],
+      syncedAt: ""
+    };
 
     const STANDARD_JOBS_CONFIG = [
       { name: "大工", aliases: ["大工"] },
@@ -186,6 +284,7 @@
     window.onload = () => {
       document.getElementById('gasUrl').value = localStorage.getItem('gas_backend_url') || '';
       loadSites();
+      loadCachedDriveFiles();
       setTargetDate(new Date());
       setWriteMode('append');
       initSpeech();
@@ -268,12 +367,16 @@
         // 渲染設定區清單
         const item = document.createElement('div');
         item.className = 'site-item';
+        const sheetUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(site.sheetId)}/edit`;
         item.innerHTML = `
           <div class="site-item-info">
-            <span class="site-item-name">${site.name}</span>
-            <span class="site-item-sub">關鍵字：${site.keywords.join('、')} | ID：${site.sheetId.slice(0, 10)}...</span>
+            <span class="site-item-name">${escapeHtml(site.name)}</span>
+            <span class="site-item-sub">關鍵字：${escapeHtml(site.keywords.join('、'))} | ID：${escapeHtml(site.sheetId.slice(0, 10))}...</span>
           </div>
-          <button type="button" class="btn-remove-site" onclick="removeSite(${idx})">移除</button>
+          <div class="site-item-actions">
+            <a href="${sheetUrl}" target="_blank" rel="noopener noreferrer" class="btn-open-site">開啟 ↗</a>
+            <button type="button" class="btn-remove-site" onclick="removeSite(${idx})">移除</button>
+          </div>
         `;
         listEl.appendChild(item);
 
@@ -286,6 +389,237 @@
 
       if (prevSelected && sitesList.some(s => s.name === prevSelected)) {
         selectEl.value = prevSelected;
+      }
+    }
+
+    // ── 案件檔案總覽與 Google 雲端同步 ──
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function buildFallbackFilesData() {
+      const data = JSON.parse(JSON.stringify(FALLBACK_CLOUD_FILES));
+      const knownIds = new Set([
+        ...data.active.map(f => f.id),
+        ...data.completed.map(f => f.id),
+        ...data.reference.map(f => f.id)
+      ]);
+      // 將使用者自行新增在本機清單中的工地也納入備援清單
+      sitesList.forEach(s => {
+        if (s.sheetId && !knownIds.has(s.sheetId)) {
+          data.active.unshift({
+            id: s.sheetId,
+            name: s.name,
+            siteName: s.name,
+            url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(s.sheetId)}/edit`,
+            updatedAt: '本機新增'
+          });
+          knownIds.add(s.sheetId);
+        }
+      });
+      return data;
+    }
+
+    function loadCachedDriveFiles() {
+      try {
+        const raw = localStorage.getItem(DRIVE_FILES_CACHE_KEY);
+        if (raw) {
+          cloudFilesData = JSON.parse(raw);
+          updateQuickDriveLink();
+          return;
+        }
+      } catch (e) {}
+      cloudFilesData = buildFallbackFilesData();
+      updateQuickDriveLink();
+    }
+
+    function updateQuickDriveLink() {
+      const linkEl = document.getElementById('quickDriveLink');
+      if (!linkEl) return;
+      const url = (cloudFilesData && cloudFilesData.mainFolder && cloudFilesData.mainFolder.url)
+        ? cloudFilesData.mainFolder.url
+        : DEFAULT_DRIVE_SEARCH_URL;
+      linkEl.href = url;
+    }
+
+    function openFilesModal() {
+      if (!cloudFilesData) loadCachedDriveFiles();
+      document.getElementById('filesModal').classList.add('open');
+      document.getElementById('filesSearchInput').value = '';
+      renderFilesModal();
+      // 開啟時自動在背景向 GAS 同步最新雲端資料夾內容
+      syncDriveFiles(false);
+    }
+
+    function closeFilesModal() {
+      document.getElementById('filesModal').classList.remove('open');
+    }
+
+    function handleModalBackdropClick(e) {
+      if (e.target && e.target.id === 'filesModal') closeFilesModal();
+    }
+
+    function switchFilesTab(tab) {
+      currentFilesTab = tab;
+      document.getElementById('tabActive').className = 'files-tab' + (tab === 'active' ? ' active' : '');
+      document.getElementById('tabCompleted').className = 'files-tab' + (tab === 'completed' ? ' active' : '');
+      document.getElementById('tabReference').className = 'files-tab' + (tab === 'reference' ? ' active' : '');
+      renderFilesList();
+    }
+
+    function setFilesNotice(msg) {
+      const el = document.getElementById('filesNotice');
+      if (!msg) {
+        el.textContent = '';
+        el.classList.remove('show');
+      } else {
+        el.textContent = msg;
+        el.classList.add('show');
+      }
+    }
+
+    function renderFilesModal() {
+      const data = cloudFilesData || buildFallbackFilesData();
+      const activeCount = (data.active || []).length;
+      const completedCount = (data.completed || []).length;
+      const refCount = (data.reference || []).length;
+
+      document.getElementById('tabActive').textContent = `🚧 進行中 (${activeCount})`;
+      document.getElementById('tabCompleted').textContent = `✅ 已完工 (${completedCount})`;
+      document.getElementById('tabReference').textContent = `📋 總表範本 (${refCount})`;
+
+      const metaEl = document.getElementById('filesSyncMeta');
+      metaEl.textContent = data.syncedAt ? `雲端同步：${data.syncedAt}` : '目前顯示本機清單（尚未同步雲端）';
+
+      const folderLinksEl = document.getElementById('driveFolderLinks');
+      const mainUrl = (data.mainFolder && data.mainFolder.url) ? data.mainFolder.url : DEFAULT_DRIVE_SEARCH_URL;
+      let folderHtml = `<a href="${escapeHtml(mainUrl)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link primary">☁️ 開啟「施工日誌」資料夾 ↗</a>`;
+      if (data.completedFolder && data.completedFolder.url) {
+        folderHtml += `<a href="${escapeHtml(data.completedFolder.url)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link">📦 開啟「已完工」資料夾 ↗</a>`;
+      }
+      folderLinksEl.innerHTML = folderHtml;
+
+      updateQuickDriveLink();
+      renderFilesList();
+    }
+
+    function renderFilesList() {
+      const data = cloudFilesData || buildFallbackFilesData();
+      const list = data[currentFilesTab] || [];
+      const keyword = (document.getElementById('filesSearchInput').value || '').trim().toLowerCase();
+      const filtered = keyword
+        ? list.filter(f => (f.name || '').toLowerCase().includes(keyword) || (f.siteName || '').toLowerCase().includes(keyword))
+        : list;
+
+      const container = document.getElementById('filesListContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="files-empty">${keyword ? '找不到符合關鍵字的檔案' : '此分類目前沒有檔案'}</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach(file => {
+        const existingSite = sitesList.find(s => s.sheetId === file.id);
+        const card = document.createElement('div');
+        card.className = 'file-card';
+
+        const sheetUrl = file.url || `https://docs.google.com/spreadsheets/d/${encodeURIComponent(file.id)}/edit`;
+        const showUseBtn = currentFilesTab !== 'reference';
+
+        card.innerHTML = `
+          <div class="file-card-top">
+            <div>
+              <div class="file-card-name">${escapeHtml(file.name)}</div>
+              <div class="file-card-meta">更新：${escapeHtml(file.updatedAt || '-')}</div>
+            </div>
+            ${existingSite ? '<span class="file-badge-synced">已在速記清單</span>' : ''}
+          </div>
+          <div class="file-card-actions">
+            <a href="${escapeHtml(sheetUrl)}" target="_blank" rel="noopener noreferrer" class="btn-file-open">📄 開啟試算表 ↗</a>
+          </div>
+        `;
+
+        if (showUseBtn) {
+          const btnUse = document.createElement('button');
+          btnUse.type = 'button';
+          btnUse.className = 'btn-file-use' + (existingSite ? ' added' : '');
+          btnUse.textContent = existingSite ? '切到此案' : '＋加入速記';
+          btnUse.onclick = () => useFileInQuickLog(file.id, file.siteName || file.name);
+          card.querySelector('.file-card-actions').appendChild(btnUse);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function useFileInQuickLog(sheetId, rawSiteName) {
+      const existing = sitesList.find(s => s.sheetId === sheetId);
+      if (existing) {
+        document.getElementById('siteSelect').value = existing.name;
+        onSiteSelectChange();
+        closeFilesModal();
+        return;
+      }
+      const cleanName = String(rawSiteName || '').trim() || '未命名工地';
+      sitesList.push({ name: cleanName, keywords: [cleanName], sheetId: sheetId });
+      saveSitesToStorage();
+      document.getElementById('siteSelect').value = cleanName;
+      onSiteSelectChange();
+      renderFilesList();
+      alert(`✅ 已將【${cleanName}】加入速記清單並切換為目前案場！`);
+      closeFilesModal();
+    }
+
+    async function syncDriveFiles(isManual) {
+      const gasUrl = (localStorage.getItem('gas_backend_url') || '').trim();
+      const syncBtn = document.getElementById('btnSyncFiles');
+      const metaEl = document.getElementById('filesSyncMeta');
+
+      if (!gasUrl) {
+        setFilesNotice('尚未設定 GAS 後端網址，目前顯示本機清單。填入 GAS 網址後即可自動同步 Google 雲端資料夾。');
+        return;
+      }
+
+      syncBtn.disabled = true;
+      syncBtn.textContent = '同步中...';
+      metaEl.textContent = '正在讀取 Google 雲端資料夾...';
+
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasUrl}${sep}action=listFiles&_t=${Date.now()}`);
+        const text = await res.text();
+        let resp;
+        try {
+          resp = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error('GAS 後端尚未更新為最新版部署，請確認已完成部署與授權。');
+        }
+
+        if (resp.status !== 'success') {
+          throw new Error(resp.message || '讀取雲端檔案失敗');
+        }
+
+        cloudFilesData = resp;
+        localStorage.setItem(DRIVE_FILES_CACHE_KEY, JSON.stringify(resp));
+        setFilesNotice('');
+        renderFilesModal();
+      } catch (err) {
+        const errMsg = err && err.message ? err.message : String(err);
+        if (/permission|DriveApp|授權|authoriz/i.test(errMsg)) {
+          setFilesNotice('⚠️ GAS 尚未完成 Google 雲端硬碟讀取授權：請開啟 Apps Script 編輯器執行一次 authorizeDrive() 並同意權限後再點「同步」。目前先顯示本機備援清單。');
+        } else {
+          setFilesNotice(`⚠️ 無法即時同步雲端（${errMsg}），目前顯示快取／本機清單，仍可直接點擊連結開啟雲端。`);
+        }
+        renderFilesModal();
+        if (isManual) console.warn('syncDriveFiles error:', errMsg);
+      } finally {
+        syncBtn.disabled = false;
+        syncBtn.textContent = '🔄 同步';
       }
     }
 

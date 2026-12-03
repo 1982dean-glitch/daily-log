@@ -122,7 +122,7 @@
     <!-- 案件檔案總覽與雲端捷徑 -->
     <div class="quick-files-bar">
       <button type="button" onclick="openFilesModal()" class="btn-files-main">📂 案件檔案總覽</button>
-      <a id="quickDriveLink" href="https://drive.google.com/drive/search?q=%E6%96%BD%E5%B7%A5%E6%97%A5%E8%AA%8C" target="_blank" rel="noopener noreferrer" class="btn-drive-direct">☁️ 雲端 ↗</a>
+      <a id="quickDriveLink" href="https://drive.google.com/drive/folders/1MeueXqvyVkFB-n7p6HCmmkIRPqo_5ICG" target="_blank" rel="noopener noreferrer" class="btn-drive-direct">☁️ 雲端 ↗</a>
     </div>
 
     <!-- 系統設定與工地管理展開區 -->
@@ -239,7 +239,7 @@
     let cloudFilesData = null;
 
     const DRIVE_FILES_CACHE_KEY = 'cached_drive_files_v1';
-    const DEFAULT_DRIVE_SEARCH_URL = 'https://drive.google.com/drive/search?q=%E6%96%BD%E5%B7%A5%E6%97%A5%E8%AA%8C';
+    const DEFAULT_DRIVE_SEARCH_URL = 'https://drive.google.com/drive/folders/1MeueXqvyVkFB-n7p6HCmmkIRPqo_5ICG';
 
     // 預設初始工地
     const DEFAULT_SITES = [
@@ -250,7 +250,7 @@
     // 離線或尚未完成 GAS 雲端同步時的備援檔案清單
     const FALLBACK_CLOUD_FILES = {
       mainFolder: { name: "施工日誌", url: DEFAULT_DRIVE_SEARCH_URL },
-      completedFolder: null,
+      completedFolder: { name: "已完工", url: "https://drive.google.com/drive/folders/1oRxW81_lfoYCbUi_MrP9aa-OXTZC6bzS" },
       active: [
         { id: "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o", name: "日誌-板橋電銷", siteName: "板橋電銷", url: "https://docs.google.com/spreadsheets/d/1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o/edit", updatedAt: "本機清單" }
       ],

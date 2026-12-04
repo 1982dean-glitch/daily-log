@@ -650,7 +650,7 @@ function rebuildMasterDashboard_(masterSs, syncedEntries, syncedAt) {
     const detailRange = dashboard.getRange(8, 1, detailRows.length, 14);
     detailRange.setValues(detailRows);
     detailRange.setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
-    dashboard.getRange(8, 2, detailRows.length, 12).setHorizontalAlignment("right");
+    dashboard.getRange(8, 2, detailRows.length, 12).setHorizontalAlignment("right").setNumberFormat("#,##0.##");
     dashboard.getRange(8, 14, detailRows.length, 1).setHorizontalAlignment("center");
 
     const lastSiteRow = 7 + detailRows.length;
@@ -660,11 +660,12 @@ function rebuildMasterDashboard_(masterSs, syncedEntries, syncedAt) {
     totalRange.setValues([["全案場合計", ...totalFormulas, `=SUM(B${totalRow}:L${totalRow})`, ""]]);
     totalRange.setFontWeight("bold").setBackground("#eff6ff")
       .setBorder(true, true, true, true, true, true, "#93c5fd", SpreadsheetApp.BorderStyle.SOLID);
-    dashboard.getRange(totalRow, 2, 1, 12).setHorizontalAlignment("right");
+    dashboard.getRange(totalRow, 2, 1, 12).setHorizontalAlignment("right").setNumberFormat("#,##0.##");
 
     // 更新第 4 列「全案場累計」指向最新合計列
     const topLinks = dashCols.map(col => `=${col}${totalRow}`);
     dashboard.getRange(4, 1, 1, 13).setValues([["全案場累計", ...topLinks, "=SUM(B4:L4)"]]);
+    dashboard.getRange(4, 2, 1, 12).setNumberFormat("#,##0.##");
 
     // 底部說明文字
     const noteRow = totalRow + 2;

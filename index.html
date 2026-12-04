@@ -61,6 +61,8 @@
     .drive-folder-links { display: flex; gap: 8px; flex-wrap: wrap; }
     .drive-folder-link { flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
     .drive-folder-link.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .btn-sync-master { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-sync-master:disabled { opacity: 0.6; cursor: not-allowed; }
     .files-notice { font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; display: none; }
     .files-notice.show { display: block; }
     .files-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
@@ -240,6 +242,7 @@
       </div>
       <div class="modal-body">
         <div id="driveFolderLinks" class="drive-folder-links"></div>
+        <button id="btnSyncMaster" type="button" class="btn-sync-master" onclick="triggerMasterSync()">📊 立即同步《全案場總表》</button>
         <div id="filesNotice" class="files-notice"></div>
         <input id="filesSearchInput" type="text" placeholder="🔍 搜尋案場或檔案名稱..." oninput="renderFilesList()">
         <div class="files-tabs">
@@ -742,6 +745,35 @@
         if (syncBtn) {
           syncBtn.disabled = false;
           syncBtn.textContent = '🔄 同步';
+        }
+      }
+    }
+
+    async function triggerMasterSync() {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert('請先設定 GAS 後端網址！');
+      const btn = document.getElementById('btnSyncMaster');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 正在彙整各案場並更新總表...';
+      }
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasUrl}${sep}action=syncMaster&_t=${Date.now()}`);
+        const text = await res.text();
+        const resp = JSON.parse(text);
+        if (resp.status !== 'success') {
+          throw new Error(resp.message || '總表同步失敗');
+        }
+        const detail = Array.isArray(resp.tabs) ? `\n更新案場：${resp.tabs.join('、')}` : '';
+        alert(`${resp.message}${detail}\n同步時間：${resp.syncedAt || ''}`);
+        syncDriveFiles(false);
+      } catch (err) {
+        alert(`⚠️ 總表同步失敗：${err.message || err}`);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📊 立即同步《全案場總表》';
         }
       }
     }

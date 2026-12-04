@@ -5,11 +5,19 @@ const SITES_MAP = {
   "SME": "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk"
 };
 
-// 雲端資料夾設定（透過錨點試算表自動定位「施工日誌」與其下「已完工」資料夾）
+// 雲端資料夾與全案場總表設定（透過錨點試算表自動定位「施工日誌」與其下「已完工」資料夾）
 const MAIN_FOLDER_NAME = "施工日誌";
 const COMPLETED_FOLDER_NAME = "已完工";
+const MASTER_SHEET_ID = "1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s"; // 施工日誌-全案場總表
+const MASTER_WORK_HEADERS = ["大工", "小工", "隔間", "油漆", "木工", "金屬", "空調", "泥作", "機電", "清運", "其他"]; // D..N 共 11 欄
+const MASTER_WORK_UNITS = ["人", "人", "人", "人", "人", "人", "人", "人", "人", "人/車", "人"];
+const MASTER_TAB_NAME_BY_ID = {
+  "1J_KXCEshTFqNITGPvyv0PawsnQLngggDwBUfhyf8Nas": "永和國光",
+  "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o": "板橋電銷",
+  "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk": "SME"
+};
 const ANCHOR_SHEET_IDS = [
-  "1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s", // 施工日誌-全案場總表
+  MASTER_SHEET_ID,                                // 施工日誌-全案場總表
   "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o", // 日誌-板橋電銷
   "1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70"  // 日誌-範本
 ];
@@ -39,7 +47,12 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }
-    return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地、當日查詢與雲端檔案總覽）！");
+    if (action === "syncMaster") {
+      const payload = syncMasterSummary();
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地、當日查詢、總表同步與雲端檔案總覽）！");
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
       status: "error",
@@ -273,6 +286,12 @@ function doPost(e) {
     }
 
     const data = JSON.parse(e.postData.contents);
+    if (data.action === "syncMaster") {
+      const payload = syncMasterSummary();
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     const siteName = data.site || "板橋電銷";
     // 優先使用前端動態傳入的 sheetId，若無則讀取預設對照表
     const sheetId = (data.sheetId || SITES_MAP[siteName] || "").trim();
@@ -419,5 +438,301 @@ function doPost(e) {
       status: "error",
       message: err.toString()
     })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// ── 全案場總表自動同步（可搭配 Apps Script 每日 23:30 觸發條件或 PWA 立即觸發） ──
+
+function normalizeMasterTradeName_(rawName) {
+  const clean = String(rawName || "").trim();
+  if (!clean) return "";
+  const aliases = {
+    "冷氣": "空調", "冷氣工": "空調", "空調工": "空調", "空調師傅": "空調", "冷氣師傅": "空調",
+    "鐵工": "金屬", "鐵件": "金屬", "金屬工": "金屬", "鐵工師傅": "金屬",
+    "雜工": "小工", "輕隔間": "隔間", "輕鋼架": "隔間", "木作": "木工",
+    "泥水": "泥作", "泥工": "泥作", "水電": "機電", "電工": "機電",
+    "清潔": "清運", "垃圾車": "清運"
+  };
+  return aliases[clean] || clean;
+}
+
+function ensureMasterTabSchema_(sheet) {
+  if (sheet.getMaxColumns() < 17) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), 17 - sheet.getMaxColumns());
+  }
+  const row1 = sheet.getRange(1, 1, 1, 17).getDisplayValues()[0].map(v => String(v || "").trim());
+  // 舊版 16 欄（I=金屬、J=泥作）自動在 I 欄後方插入 J 欄「空調」，保留原有欄寬與格線格式
+  if (row1[8] === "金屬" && row1[9] !== "空調") {
+    sheet.insertColumnAfter(9);
+  }
+  sheet.getRange(1, 1, 1, 17).setValues([[
+    "流水天", "日期", "星期",
+    ...MASTER_WORK_HEADERS,
+    "施工項目", "配合項目", "備註/清運"
+  ]]);
+  sheet.getRange(2, 4, 1, 14).setValues([[
+    ...MASTER_WORK_UNITS,
+    "主要施作內容", "協力/收尾工項", "物料及現場備註"
+  ]]);
+}
+
+function getManagedSiteTabs_(masterSs) {
+  const sheets = masterSs.getSheets();
+  const startIdx = sheets.findIndex(s => s.getName() === "起始");
+  const endIdx = sheets.findIndex(s => s.getName() === "結束");
+  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) return [];
+  return sheets.slice(startIdx + 1, endIdx).map(s => s.getName());
+}
+
+function resolveMasterTabName_(file, existingTabs) {
+  if (MASTER_TAB_NAME_BY_ID[file.id]) {
+    return MASTER_TAB_NAME_BY_ID[file.id];
+  }
+  const derived = deriveSiteName_(file.name).replace(/[\[\]\*\?\/\\:]/g, "").trim().slice(0, 40);
+  if (existingTabs.indexOf(derived) !== -1) return derived;
+  for (let i = 0; i < existingTabs.length; i++) {
+    const existing = existingTabs[i];
+    if (derived.indexOf(existing) !== -1 || existing.indexOf(derived) !== -1) {
+      return existing;
+    }
+  }
+  return derived || file.name.slice(0, 40);
+}
+
+function getOrCreateMasterSiteTab_(masterSs, tabName, templateSheet) {
+  let tab = masterSs.getSheetByName(tabName);
+  if (tab) return tab;
+
+  const newTab = templateSheet.copyTo(masterSs);
+  newTab.setName(tabName);
+  const endSheet = masterSs.getSheetByName("結束");
+  if (endSheet) {
+    masterSs.setActiveSheet(newTab);
+    masterSs.moveActiveSheet(endSheet.getIndex());
+  }
+  return newTab;
+}
+
+function syncSingleLogToMasterTab_(srcSheet, targetTab) {
+  ensureMasterTabSchema_(targetTab);
+
+  const srcLastRow = srcSheet.getLastRow();
+  const srcLastCol = Math.max(srcSheet.getLastColumn(), 16);
+  const srcHeaders = srcSheet.getRange(1, 1, 1, srcLastCol).getDisplayValues()[0].map(h => String(h || "").trim());
+
+  let mainTaskCol = srcHeaders.findIndex(h => /施工項目|主要施作/.test(h));
+  let subTaskCol = srcHeaders.findIndex(h => /配合項目|協力/.test(h));
+  let notesCol = srcHeaders.findIndex(h => /備註/.test(h));
+
+  if (mainTaskCol === -1) mainTaskCol = 13;
+  if (subTaskCol === -1) subTaskCol = 14;
+  if (notesCol === -1) notesCol = 15;
+
+  const workerColMappings = [];
+  const workerEndCol = Math.min(mainTaskCol, srcLastCol);
+  for (let c = 3; c < workerEndCol; c++) {
+    const norm = normalizeMasterTradeName_(srcHeaders[c]);
+    const masterIdx = MASTER_WORK_HEADERS.indexOf(norm);
+    workerColMappings.push({
+      srcCol: c,
+      masterIdx: masterIdx !== -1 ? masterIdx : (MASTER_WORK_HEADERS.length - 1)
+    });
+  }
+
+  let outRows = [];
+  if (srcLastRow >= 4) {
+    const srcValues = srcSheet.getRange(4, 1, srcLastRow - 3, srcLastCol).getValues();
+    let lastNonEmpty = -1;
+    for (let r = srcValues.length - 1; r >= 0; r--) {
+      if (srcValues[r].some(v => v !== "" && v !== null && v !== undefined)) {
+        lastNonEmpty = r;
+        break;
+      }
+    }
+
+    for (let r = 0; r <= lastNonEmpty; r++) {
+      const row = srcValues[r];
+      const counts = new Array(MASTER_WORK_HEADERS.length).fill(0);
+      for (let m = 0; m < workerColMappings.length; m++) {
+        const map = workerColMappings[m];
+        const num = Number(row[map.srcCol]) || 0;
+        if (num > 0) counts[map.masterIdx] += num;
+      }
+
+      const out = [
+        row[0],
+        row[1],
+        row[2],
+        ...counts.map(n => n > 0 ? n : ""),
+        mainTaskCol < row.length ? row[mainTaskCol] : "",
+        subTaskCol < row.length ? row[subTaskCol] : "",
+        notesCol < row.length ? row[notesCol] : ""
+      ];
+      outRows.push(out);
+    }
+  }
+
+  const requiredRows = Math.max(outRows.length + 3, 100);
+  if (targetTab.getMaxRows() < requiredRows) {
+    targetTab.insertRowsAfter(targetTab.getMaxRows(), requiredRows - targetTab.getMaxRows());
+  }
+
+  const clearEndRow = Math.max(targetTab.getLastRow(), 4);
+  if (clearEndRow >= 4) {
+    targetTab.getRange(4, 1, clearEndRow - 3, 17).clearContent();
+  }
+
+  if (outRows.length > 0) {
+    targetTab.getRange(4, 1, outRows.length, 17).setValues(outRows);
+  }
+
+  const colLetters = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
+  const sumFormulas = colLetters.map(L => `=SUM(${L}4:${L}${requiredRows})`);
+  targetTab.getRange(3, 4, 1, 11).setFormulas([sumFormulas]);
+  targetTab.getRange(3, 15).setFormula('="總出工數: " & SUM(D3:N3) & " 人次"');
+  targetTab.getRange(3, 16, 1, 2).clearContent();
+
+  return outRows.length;
+}
+
+function rebuildMasterDashboard_(masterSs, syncedEntries, syncedAt) {
+  const dashboard = masterSs.getSheetByName("Dashboard總覽");
+  if (!dashboard) return;
+
+  if (dashboard.getMaxColumns() < 14) {
+    dashboard.insertColumnsAfter(dashboard.getMaxColumns(), 14 - dashboard.getMaxColumns());
+  }
+
+  const row3 = dashboard.getRange(3, 1, 1, 14).getDisplayValues()[0].map(v => String(v || "").trim());
+  // 舊版 12 欄（G=金屬、H=泥作）自動在 G 欄後插入 H 欄「空調」
+  if (row3[6] === "金屬" && row3[7] !== "空調") {
+    dashboard.insertColumnAfter(7);
+  }
+
+  // 確保第 1 列大標題跨 A..N 置中
+  dashboard.getRange(1, 1, 1, 14).breakApart().merge();
+  dashboard.getRange(2, 1).setValue(`最後同步：${syncedAt}（每日 23:30 自動同步，亦可由 PWA 立即同步）`)
+    .setFontColor("#64748b").setFontSize(9);
+
+  // 更新總覽表頭與明細表頭
+  dashboard.getRange(3, 1, 1, 13).setValues([["項目", ...MASTER_WORK_HEADERS, "總出工數 (人次)"]]);
+  dashboard.getRange(7, 1, 1, 14).setValues([["工地案場", ...MASTER_WORK_HEADERS, "總出工數 (人次)", "狀態"]]);
+  dashboard.getRange(7, 13).copyFormatToRange(dashboard, 14, 14, 7, 7);
+
+  // 補上任何手動建在「起始～結束」間但未在雲端掃描清單內的分頁，避免漏統計
+  const entries = [...syncedEntries];
+  const includedNames = {};
+  entries.forEach(e => { includedNames[e.tabName] = true; });
+  getManagedSiteTabs_(masterSs).forEach(tabName => {
+    if (!includedNames[tabName]) {
+      entries.push({ tabName: tabName, statusLabel: "📁 既有分頁" });
+    }
+  });
+
+  // 清理第 8 列以後的舊明細與備註
+  const clearRows = Math.max(dashboard.getLastRow() - 7, 25);
+  const clearRange = dashboard.getRange(8, 1, clearRows, 14);
+  clearRange.breakApart();
+  clearRange.clearContent();
+  clearRange.setBackground(null).setFontWeight("normal").setFontColor("#0f172a").setBorder(false, false, false, false, false, false);
+
+  const srcCols = ["D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
+  const dashCols = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+
+  if (entries.length > 0) {
+    const detailRows = entries.map((entry, idx) => {
+      const r = 8 + idx;
+      const safeRef = `'${entry.tabName.replace(/'/g, "''")}'`;
+      const tradeFormulas = srcCols.map(col => `=${safeRef}!${col}3`);
+      return [entry.tabName, ...tradeFormulas, `=SUM(B${r}:L${r})`, entry.statusLabel];
+    });
+
+    const detailRange = dashboard.getRange(8, 1, detailRows.length, 14);
+    detailRange.setValues(detailRows);
+    detailRange.setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+    dashboard.getRange(8, 2, detailRows.length, 12).setHorizontalAlignment("right");
+    dashboard.getRange(8, 14, detailRows.length, 1).setHorizontalAlignment("center");
+
+    const lastSiteRow = 7 + detailRows.length;
+    const totalRow = lastSiteRow + 1;
+    const totalFormulas = dashCols.map(col => `=SUM(${col}8:${col}${lastSiteRow})`);
+    const totalRange = dashboard.getRange(totalRow, 1, 1, 14);
+    totalRange.setValues([["全案場合計", ...totalFormulas, `=SUM(B${totalRow}:L${totalRow})`, ""]]);
+    totalRange.setFontWeight("bold").setBackground("#eff6ff")
+      .setBorder(true, true, true, true, true, true, "#93c5fd", SpreadsheetApp.BorderStyle.SOLID);
+    dashboard.getRange(totalRow, 2, 1, 12).setHorizontalAlignment("right");
+
+    // 更新第 4 列「全案場累計」指向最新合計列
+    const topLinks = dashCols.map(col => `=${col}${totalRow}`);
+    dashboard.getRange(4, 1, 1, 13).setValues([["全案場累計", ...topLinks, "=SUM(B4:L4)"]]);
+
+    // 底部說明文字
+    const noteRow = totalRow + 2;
+    dashboard.getRange(noteRow, 1, 1, 14).merge()
+      .setValue("※ 本總表自動彙整「施工日誌」與「已完工」資料夾所有個別日誌（依工種名稱對齊欄位，每日 23:30 自動同步，亦可由 PWA 立即同步）。")
+      .setFontColor("#64748b").setFontSize(9);
+  }
+}
+
+/**
+ * 同步所有個別工地日誌至《施工日誌-全案場總表》並更新 Dashboard總覽。
+ * 可由 Apps Script 觸發條件（每天 23:00-00:00）自動執行，或由前端 PWA 呼叫立即同步。
+ */
+function syncMasterSummary() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) {
+    throw new Error("總表目前正在同步中，請稍候再試！");
+  }
+
+  try {
+    const listing = listProjectFiles_();
+    const masterSs = SpreadsheetApp.openById(MASTER_SHEET_ID);
+    const templateSheet = masterSs.getSheetByName("標準範本");
+    if (!templateSheet) {
+      throw new Error("全案場總表缺少「標準範本」工作表，無法同步！");
+    }
+
+    // 先確保標準範本已升級為 11 工種（含空調）
+    ensureMasterTabSchema_(templateSheet);
+
+    const existingTabs = getManagedSiteTabs_(masterSs);
+    const sourceFiles = [
+      ...(listing.active || []).map(f => ({ ...f, statusLabel: "🚧 進行中" })),
+      ...(listing.completed || []).map(f => ({ ...f, statusLabel: "✅ 已完工" }))
+    ].filter(f => f.id && f.id !== MASTER_SHEET_ID);
+
+    const syncedEntries = [];
+    for (let i = 0; i < sourceFiles.length; i++) {
+      const file = sourceFiles[i];
+      const tabName = resolveMasterTabName_(file, existingTabs);
+      if (existingTabs.indexOf(tabName) === -1) existingTabs.push(tabName);
+
+      const srcSheet = openLogSheet_(file.id);
+      const targetTab = getOrCreateMasterSiteTab_(masterSs, tabName, templateSheet);
+      const rowCount = syncSingleLogToMasterTab_(srcSheet, targetTab);
+
+      syncedEntries.push({
+        id: file.id,
+        fileName: file.name,
+        tabName: tabName,
+        statusLabel: file.statusLabel,
+        rowCount: rowCount
+      });
+    }
+
+    const syncedAt = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy/MM/dd HH:mm:ss");
+    rebuildMasterDashboard_(masterSs, syncedEntries, syncedAt);
+    SpreadsheetApp.flush();
+
+    return {
+      status: "success",
+      message: `📊 已完成全案場總表同步，共更新 ${syncedEntries.length} 個案場！`,
+      syncedCount: syncedEntries.length,
+      tabs: syncedEntries.map(e => `${e.tabName} (${e.statusLabel})`),
+      syncedAt: syncedAt,
+      masterUrl: masterSs.getUrl()
+    };
+  } finally {
+    lock.releaseLock();
   }
 }

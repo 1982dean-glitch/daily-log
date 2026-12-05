@@ -375,14 +375,14 @@ function doPost(e) {
     const newMainTask = (data.mainTask || "").trim();
     const newSubTask = (data.subTask || "").trim();
 
-    // 清理前端可能自動帶入的 [其他工班] 標籤，避免重複或已歸入標準欄時殘留備註
+    // 清理前端可能自動帶入的 [其他] / 舊版 [其他工班] 標籤，避免重複或已歸入標準欄時殘留備註
     let rawNotes = (data.notes || "").trim();
-    if (rawNotes.startsWith("[其他工班]")) {
+    if (rawNotes.startsWith("[其他]") || rawNotes.startsWith("[其他工班]")) {
       rawNotes = "";
     }
     let newNotes = rawNotes;
     if (unmatchedOtherDetails.length > 0) {
-      const otherNote = `[其他工班] ${unmatchedOtherDetails.join("、")}`;
+      const otherNote = `[其他] ${unmatchedOtherDetails.join("、")}`;
       if (!newNotes.includes(otherNote)) {
         newNotes = newNotes ? `${newNotes}；${otherNote}` : otherNote;
       }

@@ -236,18 +236,9 @@
           <button onclick="saveConfig()" class="btn-secondary">儲存後端網址</button>
         </div>
 
-        <!-- 區塊 2：新增工地 -->
+        <!-- 區塊 2：已建立工地清單 -->
         <div class="config-section">
-          <div class="config-title">2. 新增工地案場</div>
-          <input id="newSiteName" type="text" placeholder="工地名稱（例：三重捷運路）">
-          <input id="newSiteKeywords" type="text" placeholder="語音關鍵字，逗號分隔（例：三重,捷運）">
-          <input id="newSiteSheetUrl" type="text" placeholder="貼上該工地 Google 試算表網址或 ID">
-          <button onclick="addNewSite()" class="btn-add-site">➕ 新增工地至清單</button>
-        </div>
-
-        <!-- 區塊 3：已建立工地清單 -->
-        <div class="config-section">
-          <div class="config-title">3. 目前已設定的工地清單</div>
+          <div class="config-title">2. 目前已設定的工地清單</div>
           <div id="siteListContainer" class="site-list"></div>
         </div>
       </div>
@@ -421,7 +412,7 @@
           <span id="filesSyncMeta" class="modal-sync-meta">載入中...</span>
         </div>
         <div class="modal-header-actions">
-          <button type="button" class="btn-new-site-modal" onclick="openCreateSiteModal()">➕ 開新案</button>
+          <button type="button" class="btn-new-site-modal" onclick="openCreateSiteModal()">+ 開新案</button>
           <button id="btnSyncFiles" type="button" class="btn-icon" onclick="syncDriveFiles(true)">🔄 同步</button>
           <button type="button" class="btn-icon" onclick="closeFilesModal()">✕</button>
         </div>

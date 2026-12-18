@@ -12,9 +12,17 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f1f5f9; min-height: 100vh; padding: 16px; display: flex; flex-direction: column; align-items: center; user-select: none; }
     .container { width: 100%; max-width: 448px; background: #fff; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; }
-    .header h1 { font-size: 1.15rem; font-weight: 700; color: #1e293b; }
-    .badge { font-size: 12px; padding: 2px 10px; background: #dcfce7; color: #15803d; border-radius: 9999px; font-weight: 600; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; gap: 6px; }
+    .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .header h1 { font-size: 1.05rem; font-weight: 800; color: #1e293b; white-space: nowrap; }
+    .badge { font-size: 10px; padding: 2px 7px; background: #dcfce7; color: #15803d; border-radius: 9999px; font-weight: 700; white-space: nowrap; }
+    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .btn-header-pill { display: inline-flex; align-items: center; gap: 3px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
+    .btn-header-pill.primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .btn-header-pill.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .settings-panel { display: none; font-size: 12px; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .settings-panel.open { display: block; }
+    .sub-hint-compact { font-size: 11px; color: #94a3b8; margin: -6px 0 0 6px; }
     
     details { font-size: 12px; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
     summary { cursor: pointer; font-weight: 600; color: #334155; }
@@ -198,20 +206,20 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>🏗️ 施工日誌速記</h1>
-      <span id="statusTag" class="badge">本機極速版</span>
-    </div>
-
-    <!-- 案件檔案總覽與雲端捷徑 -->
-    <div class="quick-files-bar">
-      <button type="button" onclick="openFilesModal()" class="btn-files-main">📂 案件檔案總覽</button>
-      <a id="quickDriveLink" href="https://drive.google.com/drive/folders/1MeueXqvyVkFB-n7p6HCmmkIRPqo_5ICG" target="_blank" rel="noopener noreferrer" class="btn-drive-direct">☁️ 雲端 ↗</a>
+      <div class="header-left">
+        <h1>🏗️ 施工日誌</h1>
+        <span id="statusTag" class="badge">極速</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" onclick="openFilesModal()" class="btn-header-pill primary">📂 檔案</button>
+        <a id="quickDriveLink" href="https://drive.google.com/drive/folders/1MeueXqvyVkFB-n7p6HCmmkIRPqo_5ICG" target="_blank" rel="noopener noreferrer" class="btn-header-pill">☁️ 雲端</a>
+        <button id="btnSettingsToggle" type="button" onclick="toggleSettingsPanel()" class="btn-header-pill">⚙️ 設定</button>
+      </div>
     </div>
 
     <!-- 系統設定與工地管理展開區 -->
-    <details>
-      <summary>⚙️ 雲端網址與工地管理 (新增/刪除工地)</summary>
-      <div class="config-body">
+    <div id="settingsPanel" class="settings-panel">
+      <div class="config-body" style="margin-top:0;">
         <!-- 區塊 1：GAS 網址 -->
         <div class="config-section">
           <div class="config-title">1. Google Apps Script 後端網址</div>
@@ -234,7 +242,7 @@
           <div id="siteListContainer" class="site-list"></div>
         </div>
       </div>
-    </details>
+    </div>
 
     <!-- 頂部模式切換 -->
     <div class="app-tabs">
@@ -243,23 +251,15 @@
     </div>
 
     <div id="dailyLogView" class="view-panel">
-    <!-- 語音按鈕區 -->
-    <div class="mic-section">
-      <button id="micBtn" onclick="handleBtnClick()" class="mic-btn">
+    <!-- 單行語音/文字速記條 -->
+    <div class="pc-voice-bar">
+      <button id="micBtn" type="button" onclick="handleBtnClick()" class="pc-mic-btn" title="點擊語音速記">
         <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-        <span id="btnText">點擊說話</span>
       </button>
-      <p id="subHint" class="sub-hint">說「修正」自動覆蓋，否則預設累加</p>
+      <input id="voiceText" type="text" class="pc-voice-input" placeholder="語音/輸入速記（例：永和國光木工2人釘天花板）">
+      <button type="button" onclick="reParseManual()" class="pc-voice-parse-btn">解析</button>
     </div>
-
-    <!-- 辨識文字區 -->
-    <div>
-      <div class="label-row">
-        <label>辨識文字（可手動修改）：</label>
-        <button onclick="reParseManual()" class="link-btn">手動修改後重解</button>
-      </div>
-      <textarea id="voiceText" rows="2" placeholder="例：永和國光今天木工2人釘天花板"></textarea>
-    </div>
+    <p id="subHint" class="sub-hint-compact">說「修正」自動覆蓋，否則預設累加</p>
 
     <!-- 解析結果卡片 -->
     <div class="preview-card">
@@ -1111,7 +1111,8 @@
         recognition.onstart = () => {
           isRecording = true;
           document.getElementById('micBtn').classList.add('recording');
-          document.getElementById('btnText').innerText = '正在聆聽...';
+          const btnTextEl = document.getElementById('btnText');
+          if (btnTextEl) btnTextEl.innerText = '正在聆聽...';
           document.getElementById('statusTag').innerText = '聆聽中...';
         };
 
@@ -1147,9 +1148,10 @@
     function stopRecordingUI() {
       isRecording = false;
       document.getElementById('micBtn').classList.remove('recording');
-      document.getElementById('btnText').innerText = '點擊說話';
+      const btnTextEl = document.getElementById('btnText');
+      if (btnTextEl) btnTextEl.innerText = '點擊說話';
       if (document.getElementById('statusTag').innerText === '聆聽中...') {
-        document.getElementById('statusTag').innerText = '本機極速版';
+        document.getElementById('statusTag').innerText = '極速';
       }
     }
 
@@ -1311,7 +1313,7 @@
         document.getElementById('parsedTask').innerText = '-';
         document.getElementById('parsedWorkers').innerText = '-';
         document.getElementById('parsedNotes').innerText = '-';
-        document.getElementById('statusTag').innerText = '本機極速版';
+        document.getElementById('statusTag').innerText = '極速';
         setWriteMode('append');
       } catch (e) {
         alert('已送出請求！請查看試算表對應日期是否已更新。');
@@ -1404,6 +1406,13 @@
       if (dailySelect && sitesList.some(s => s.name === pcSite)) {
         dailySelect.value = pcSite;
       }
+    }
+
+    function toggleSettingsPanel() {
+      const panel = document.getElementById('settingsPanel');
+      const btn = document.getElementById('btnSettingsToggle');
+      const isOpen = panel.classList.toggle('open');
+      if (btn) btn.classList.toggle('active', isOpen);
     }
 
     function switchAppTab(tab) {

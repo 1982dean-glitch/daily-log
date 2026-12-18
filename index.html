@@ -86,6 +86,15 @@
     .btn-file-open { flex: 1; text-align: center; background: #2563eb; color: #fff; border: none; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
     .btn-file-use { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn-file-use.added { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .btn-file-headers { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-new-site-modal { background: #2563eb; color: #fff; border: 1px solid #2563eb; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .headers-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .header-slot { display: flex; flex-direction: column; gap: 3px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; }
+    .header-slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; font-weight: 700; }
+    .header-slot-warn { color: #d97706; font-weight: 700; }
+    .header-slot input { padding: 5px 6px; font-size: 12px; font-weight: 700; text-align: center; }
+    .quick-trade-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .quick-trade-chip { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 9999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
     .files-empty { text-align: center; color: #94a3b8; font-size: 12px; padding: 28px 12px; }
 
     .mic-section { display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
@@ -412,6 +421,7 @@
           <span id="filesSyncMeta" class="modal-sync-meta">載入中...</span>
         </div>
         <div class="modal-header-actions">
+          <button type="button" class="btn-new-site-modal" onclick="openCreateSiteModal()">➕ 開新案</button>
           <button id="btnSyncFiles" type="button" class="btn-icon" onclick="syncDriveFiles(true)">🔄 同步</button>
           <button type="button" class="btn-icon" onclick="closeFilesModal()">✕</button>
         </div>
@@ -427,6 +437,70 @@
           <button id="tabReference" type="button" class="files-tab" onclick="switchFilesTab('reference')">📋 總表範本 (0)</button>
         </div>
         <div id="filesListContainer" class="files-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ➕ 從範本開新工地彈窗 -->
+  <div id="createSiteModal" class="modal-overlay" onclick="if(event.target.id==='createSiteModal') closeCreateSiteModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2>➕ 從範本建立新工地</h2>
+          <span class="modal-sync-meta">複製雲端範本並自動填入開工日與工項</span>
+        </div>
+        <button type="button" class="btn-icon" onclick="closeCreateSiteModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pc-field">
+          <label>工地名稱（必填，將自動命名為 日誌-名稱）</label>
+          <input id="csSiteName" type="text" placeholder="例：三重捷運路">
+        </div>
+        <div class="pc-field">
+          <label>選擇範本</label>
+          <select id="csTemplateSelect" onchange="loadTemplateHeadersForCreate()"></select>
+        </div>
+        <div class="pc-field-grid">
+          <div class="pc-field">
+            <label>開工日期（填入第一天 B4）</label>
+            <input id="csStartDate" type="date">
+          </div>
+          <div class="pc-field">
+            <label>語音關鍵字（逗號分隔）</label>
+            <input id="csKeywords" type="text" placeholder="例：三重,捷運">
+          </div>
+        </div>
+        <div class="pc-field">
+          <label>設定本案 9 大工項（D1～L1，點擊欄位後可點下方快選）</label>
+          <div id="csHeadersGrid" class="headers-grid"></div>
+        </div>
+        <div class="pc-field">
+          <label>常用替換工種快選</label>
+          <div id="csTradeChips" class="quick-trade-chips"></div>
+        </div>
+        <button id="csSubmitBtn" type="button" class="btn-submit" onclick="submitCreateSite()">🚀 建立新工地並加入速記</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🛠️ 修改現有工地工項彈窗 -->
+  <div id="editHeadersModal" class="modal-overlay" onclick="if(event.target.id==='editHeadersModal') closeEditHeadersModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="ehTitle">🛠️ 修改工地工項</h2>
+          <span class="modal-sync-meta">調整試算表 D1～L1 欄位標題（同步總表時自動對齊）</span>
+        </div>
+        <button type="button" class="btn-icon" onclick="closeEditHeadersModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="ehStatus" class="files-notice"></div>
+        <div id="ehHeadersGrid" class="headers-grid"></div>
+        <div class="pc-field">
+          <label>常用替換工種快選（先點選上方格子再點此填入）</label>
+          <div id="ehTradeChips" class="quick-trade-chips"></div>
+        </div>
+        <button id="ehSubmitBtn" type="button" class="btn-submit" onclick="submitEditHeaders()">💾 儲存工項設定</button>
       </div>
     </div>
   </div>
@@ -794,6 +868,13 @@
         `;
 
         if (showUseBtn) {
+          const btnHeaders = document.createElement('button');
+          btnHeaders.type = 'button';
+          btnHeaders.className = 'btn-file-headers';
+          btnHeaders.textContent = '🛠️ 工項';
+          btnHeaders.onclick = () => openEditHeadersModal(file.id, file.siteName || file.name);
+          card.querySelector('.file-card-actions').appendChild(btnHeaders);
+
           const btnUse = document.createElement('button');
           btnUse.type = 'button';
           btnUse.className = 'btn-file-use' + (existingSite ? ' added' : '');
@@ -1889,6 +1970,235 @@
         applyPettyCashResponse(resp);
       } catch (err) {
         alert(`刪除失敗：${err.message || err}`);
+      }
+    }
+
+    // ── ➕ 從範本開新工地 & 🛠️ 修改工地工項 ─────────────────────────────
+    const DEFAULT_9_HEADERS = ['大工', '小工', '隔間', '油漆', '木工', '金屬', '泥作', '機電', '清運'];
+    const QUICK_TRADE_OPTIONS = ['空調', '弱電', '玻璃', '防水', '鋁窗', '拆除', '石材', '泥作', '鐵工', '粗工', '清潔'];
+    const COL_LETTERS_9 = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
+    let activeCreateSlotIdx = 0;
+    let activeEditSlotIdx = 0;
+    let editingHeaderSheetId = '';
+
+    function renderTradeChips(containerId, onPick) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = '';
+      QUICK_TRADE_OPTIONS.forEach(name => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-trade-chip';
+        btn.innerText = name;
+        btn.onclick = () => onPick(name);
+        el.appendChild(btn);
+      });
+    }
+
+    function renderHeaderSlots(gridId, prefix, headers, counts, onFocusSlot) {
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const count = counts && counts[i] ? counts[i] : 0;
+        const slot = document.createElement('div');
+        slot.className = 'header-slot';
+        slot.innerHTML = `
+          <div class="header-slot-top">
+            <span>${COL_LETTERS_9[i]}1</span>
+            ${count > 0 ? `<span class="header-slot-warn">已有${count}人</span>` : ''}
+          </div>
+          <input id="${prefix}Slot${i}" type="text" value="${escapeHtml(headers[i] || DEFAULT_9_HEADERS[i])}">
+        `;
+        const inp = slot.querySelector('input');
+        inp.addEventListener('focus', () => onFocusSlot(i));
+        grid.appendChild(slot);
+      }
+    }
+
+    function openCreateSiteModal() {
+      const data = cloudFilesData || buildFallbackFilesData();
+      const templates = (data.reference || []).filter(f => /(範本|模板)/.test(f.name) && !/總表/.test(f.name));
+      const selectEl = document.getElementById('csTemplateSelect');
+      selectEl.innerHTML = '';
+      if (templates.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70';
+        opt.textContent = '日誌-範本';
+        selectEl.appendChild(opt);
+      } else {
+        templates.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = t.name;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      document.getElementById('csSiteName').value = '';
+      document.getElementById('csKeywords').value = '';
+      document.getElementById('csStartDate').value = document.getElementById('logDate').value || '';
+      activeCreateSlotIdx = 0;
+      renderHeaderSlots('csHeadersGrid', 'cs', DEFAULT_9_HEADERS, null, idx => { activeCreateSlotIdx = idx; });
+      renderTradeChips('csTradeChips', name => {
+        const inp = document.getElementById(`csSlot${activeCreateSlotIdx}`);
+        if (inp) inp.value = name;
+      });
+      document.getElementById('createSiteModal').classList.add('open');
+      loadTemplateHeadersForCreate();
+    }
+
+    function closeCreateSiteModal() {
+      document.getElementById('createSiteModal').classList.remove('open');
+    }
+
+    async function loadTemplateHeadersForCreate() {
+      const gasUrl = getGasUrl();
+      const templateId = document.getElementById('csTemplateSelect').value;
+      if (!gasUrl || !templateId) return;
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasUrl}${sep}action=getSiteHeaders&sheetId=${encodeURIComponent(templateId)}`);
+        const resp = await res.json();
+        if (resp.status === 'success' && Array.isArray(resp.headers)) {
+          renderHeaderSlots('csHeadersGrid', 'cs', resp.headers, null, idx => { activeCreateSlotIdx = idx; });
+        }
+      } catch (e) {
+        // 讀取失敗時維持預設 9 項
+      }
+    }
+
+    async function submitCreateSite() {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
+      const siteName = document.getElementById('csSiteName').value.trim();
+      if (!siteName) return alert('請輸入工地名稱！');
+
+      const templateId = document.getElementById('csTemplateSelect').value;
+      const startDate = document.getElementById('csStartDate').value;
+      const rawKw = document.getElementById('csKeywords').value.trim();
+      const headers = [];
+      for (let i = 0; i < 9; i++) {
+        headers.push(document.getElementById(`csSlot${i}`).value.trim() || DEFAULT_9_HEADERS[i]);
+      }
+
+      const btn = document.getElementById('csSubmitBtn');
+      btn.disabled = true;
+      btn.innerText = '正在複製範本建立中...';
+
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'createSite',
+            siteName: siteName,
+            templateId: templateId,
+            startDate: startDate,
+            headers: headers
+          })
+        });
+        const resp = await res.json();
+        if (resp.status !== 'success') throw new Error(resp.message || '建立失敗');
+
+        if (resp.files) {
+          cloudFilesData = resp.files;
+          localStorage.setItem('cached_drive_files', JSON.stringify(cloudFilesData));
+        }
+        const created = resp.newSite;
+        if (created && created.id) {
+          const kws = rawKw ? rawKw.split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean) : [created.siteName];
+          if (!kws.includes(created.siteName)) kws.unshift(created.siteName);
+          saveSiteKeywords(created.id, kws);
+          if (!sitesList.some(s => s.sheetId === created.id)) {
+            sitesList.push({ name: created.siteName, keywords: kws, sheetId: created.id });
+            saveSitesToStorage();
+          }
+          document.getElementById('siteSelect').value = created.siteName;
+          onSiteSelectChange();
+        }
+
+        renderFilesModal();
+        closeCreateSiteModal();
+        closeFilesModal();
+        alert(resp.message || `已建立新工地【${siteName}】！`);
+      } catch (err) {
+        alert(`建立失敗：${err.message || err}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🚀 建立新工地並加入速記';
+      }
+    }
+
+    async function openEditHeadersModal(sheetId, siteName) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
+      editingHeaderSheetId = sheetId;
+      activeEditSlotIdx = 0;
+
+      document.getElementById('ehTitle').innerText = `🛠️ ${siteName}｜工項設定`;
+      const statusEl = document.getElementById('ehStatus');
+      statusEl.innerText = '正在讀取雲端工項表頭...';
+      statusEl.classList.add('show');
+      document.getElementById('ehHeadersGrid').innerHTML = '';
+      renderTradeChips('ehTradeChips', name => {
+        const inp = document.getElementById(`ehSlot${activeEditSlotIdx}`);
+        if (inp) inp.value = name;
+      });
+      document.getElementById('editHeadersModal').classList.add('open');
+
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasUrl}${sep}action=getSiteHeaders&sheetId=${encodeURIComponent(sheetId)}`);
+        const resp = await res.json();
+        if (resp.status !== 'success') throw new Error(resp.message || '讀取失敗');
+
+        const hasUsed = (resp.counts || []).some(c => c > 0);
+        if (hasUsed) {
+          statusEl.innerText = '⚠️ 標記「已有X人」的欄位已有出工紀錄，建議只替換空白欄位。';
+          statusEl.classList.add('show');
+        } else {
+          statusEl.classList.remove('show');
+        }
+        renderHeaderSlots('ehHeadersGrid', 'eh', resp.headers, resp.counts, idx => { activeEditSlotIdx = idx; });
+      } catch (err) {
+        statusEl.innerText = `讀取失敗：${err.message || err}`;
+        statusEl.classList.add('show');
+      }
+    }
+
+    function closeEditHeadersModal() {
+      document.getElementById('editHeadersModal').classList.remove('open');
+    }
+
+    async function submitEditHeaders() {
+      const gasUrl = getGasUrl();
+      if (!gasUrl || !editingHeaderSheetId) return;
+      const headers = [];
+      for (let i = 0; i < 9; i++) {
+        const el = document.getElementById(`ehSlot${i}`);
+        headers.push(el ? (el.value.trim() || DEFAULT_9_HEADERS[i]) : DEFAULT_9_HEADERS[i]);
+      }
+
+      const btn = document.getElementById('ehSubmitBtn');
+      btn.disabled = true;
+      btn.innerText = '儲存中...';
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'updateSiteHeaders',
+            sheetId: editingHeaderSheetId,
+            headers: headers
+          })
+        });
+        const resp = await res.json();
+        if (resp.status !== 'success') throw new Error(resp.message || '更新失敗');
+        closeEditHeadersModal();
+        alert(resp.message || '✅ 已更新工地工項！');
+      } catch (err) {
+        alert(`儲存失敗：${err.message || err}`);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '💾 儲存工項設定';
       }
     }
   </script>

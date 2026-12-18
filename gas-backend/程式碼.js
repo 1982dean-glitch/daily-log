@@ -59,6 +59,12 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }
+    if (action === "getSiteHeaders") {
+      const sheetId = String((e.parameter && e.parameter.sheetId) || "").trim();
+      const payload = getSiteHeaders_(sheetId);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地、當日查詢、總表同步與雲端檔案總覽）！");
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
@@ -189,6 +195,85 @@ function readSheetHeaders_(sheet) {
   });
 }
 
+function getSiteHeaders_(sheetId) {
+  if (!sheetId) throw new Error("缺少試算表 ID！");
+  const sheet = openLogSheet_(sheetId);
+  const headers = readSheetHeaders_(sheet);
+  const lastRow = sheet.getLastRow();
+  const counts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  if (lastRow >= 4) {
+    const vals = sheet.getRange(4, 4, lastRow - 3, 9).getValues();
+    for (let r = 0; r < vals.length; r++) {
+      for (let c = 0; c < 9; c++) {
+        const n = Number(vals[r][c]);
+        if (!isNaN(n) && n > 0) counts[c] += n;
+      }
+    }
+  }
+  return {
+    status: "success",
+    sheetId: sheetId,
+    headers: headers,
+    counts: counts.map(n => Math.round(n * 10) / 10)
+  };
+}
+
+function createSiteFromTemplate_(data) {
+  const siteName = String(data.siteName || "").trim();
+  if (!siteName) throw new Error("請輸入工地名稱！");
+
+  const templateId = String(data.templateId || "1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70").trim();
+  const { mainFolder } = resolveProjectFolders_();
+  const templateFile = DriveApp.getFileById(templateId);
+  const targetFileName = /^日誌[-－—_]/.test(siteName) ? siteName : `日誌-${siteName}`;
+  const newFile = templateFile.makeCopy(targetFileName, mainFolder);
+  const newId = newFile.getId();
+
+  const sheet = openLogSheet_(newId);
+  const startDateStr = String(data.startDate || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(startDateStr)) {
+    const parts = startDateStr.split("-");
+    const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    sheet.getRange(4, 2).setValue(dateObj);
+  }
+
+  if (Array.isArray(data.headers) && data.headers.length === 9) {
+    const cleanHeaders = data.headers.map((h, idx) => String(h || "").trim() || DEFAULT_WORK_HEADERS[idx]);
+    sheet.getRange(1, 4, 1, 9).setValues([cleanHeaders]);
+  }
+  SpreadsheetApp.flush();
+
+  return {
+    status: "success",
+    message: `✅ 已從範本建立新工地【${deriveSiteName_(targetFileName)}】！`,
+    newSite: {
+      id: newId,
+      name: targetFileName,
+      siteName: deriveSiteName_(targetFileName),
+      url: newFile.getUrl(),
+      headers: readSheetHeaders_(sheet)
+    },
+    files: listProjectFiles_()
+  };
+}
+
+function updateSiteHeaders_(data) {
+  const sheetId = String(data.sheetId || "").trim();
+  if (!sheetId) throw new Error("缺少試算表 ID！");
+  if (!Array.isArray(data.headers) || data.headers.length !== 9) {
+    throw new Error("工項格式錯誤，必須為 9 個欄位！");
+  }
+  const sheet = openLogSheet_(sheetId);
+  const cleanHeaders = data.headers.map((h, idx) => String(h || "").trim() || DEFAULT_WORK_HEADERS[idx]);
+  sheet.getRange(1, 4, 1, 9).setValues([cleanHeaders]);
+  SpreadsheetApp.flush();
+  return {
+    status: "success",
+    message: "✅ 已更新工地工項表頭！",
+    headers: cleanHeaders
+  };
+}
+
 function findTargetRow_(sheet, dateStr) {
   const dateParts = String(dateStr || "").split('-');
   if (dateParts.length < 3) {
@@ -224,6 +309,65 @@ function findTargetRow_(sheet, dateStr) {
   }
 
   return { targetRow: targetRow, targetMonth: targetMonth, targetDay: targetDay };
+}
+
+/**
+ * 超過預排工期時，在最後一個日期列後方自動追加實際施工日一列（避開表尾合計列）
+ */
+function appendOutOfScheduleRow_(sheet, dateStr) {
+  const dateParts = String(dateStr || "").split('-');
+  const year = parseInt(dateParts[0], 10);
+  const month = parseInt(dateParts[1], 10);
+  const day = parseInt(dateParts[2], 10);
+  const dateObj = new Date(year, month - 1, day);
+
+  const lastRow = sheet.getLastRow();
+  let lastDateRow = -1;
+  if (lastRow >= 4) {
+    const colBDisp = sheet.getRange(1, 2, lastRow, 1).getDisplayValues();
+    const colBRaw = sheet.getRange(1, 2, lastRow, 1).getValues();
+    for (let i = lastRow - 1; i >= 3; i--) {
+      const raw = colBRaw[i][0];
+      const disp = String(colBDisp[i][0] || "").trim();
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        lastDateRow = i + 1;
+        break;
+      }
+      if (/^\d{1,2}\/\d{1,2}/.test(disp) || /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(disp)) {
+        lastDateRow = i + 1;
+        break;
+      }
+    }
+  }
+
+  const insertRow = lastDateRow >= 4 ? lastDateRow + 1 : 4;
+  if (insertRow <= lastRow) {
+    sheet.insertRowBefore(insertRow);
+  }
+
+  if (lastDateRow >= 4) {
+    sheet.getRange(lastDateRow, 1, 1, 16).copyTo(
+      sheet.getRange(insertRow, 1, 1, 16),
+      SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+      false
+    );
+    sheet.getRange(insertRow, 1, 1, 16).clearContent();
+  }
+
+  // A 欄流水天：若上一列是數字則自動 +1，否則標註「追加」
+  let nextSeq = "追加";
+  if (lastDateRow >= 4) {
+    const prevSeq = sheet.getRange(lastDateRow, 1).getValue();
+    if (typeof prevSeq === "number" && !isNaN(prevSeq)) {
+      nextSeq = prevSeq + 1;
+    }
+  }
+  const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+  sheet.getRange(insertRow, 1).setValue(nextSeq);
+  sheet.getRange(insertRow, 2).setValue(dateObj);
+  sheet.getRange(insertRow, 3).setValue(weekdays[dateObj.getDay()]);
+
+  return insertRow;
 }
 
 function readDayLogRow_(sheet, targetRow, sheetHeaders) {
@@ -313,6 +457,16 @@ function doPost(e) {
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }
+    if (data.action === "createSite") {
+      const payload = createSiteFromTemplate_(data);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (data.action === "updateSiteHeaders") {
+      const payload = updateSiteHeaders_(data);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
 
     const siteName = data.site || "板橋電銷";
     // 優先使用前端動態傳入的 sheetId，若無則讀取預設對照表
@@ -323,10 +477,13 @@ function doPost(e) {
     }
 
     const sheet = openLogSheet_(sheetId);
-    const { targetRow, targetMonth, targetDay } = findTargetRow_(sheet, data.date);
+    let { targetRow, targetMonth, targetDay } = findTargetRow_(sheet, data.date);
 
     if (targetRow === -1) {
-      throw new Error(`在工作表中找不到【${targetMonth}/${targetDay}】對應的列位！`);
+      if (data.action === "delete") {
+        throw new Error(`在工作表中找不到【${targetMonth}/${targetDay}】對應的列位！`);
+      }
+      targetRow = appendOutOfScheduleRow_(sheet, data.date);
     }
 
     const sheetHeaders = readSheetHeaders_(sheet);

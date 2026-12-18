@@ -127,6 +127,72 @@
     .btn-submit { flex: 1; background: #1e293b; color: #fff; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background 0.2s; }
     .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-delete { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    /* 主分頁切換（施工日誌 / 零用金） */
+    .app-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .app-tab { border: none; background: transparent; color: #475569; font-size: 13px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; transition: all 0.15s; }
+    .app-tab.active { background: #2563eb; color: #fff; box-shadow: 0 2px 6px rgba(37,99,235,0.28); }
+    .view-panel { display: flex; flex-direction: column; gap: 14px; }
+
+    /* 零用金看板與表單 */
+    .pc-summary-card { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: #fff; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 14px -3px rgba(15,23,42,0.25); }
+    .pc-summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .pc-balance-label { font-size: 11px; color: #cbd5e1; font-weight: 600; }
+    .pc-balance-val { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; }
+    .pc-summary-actions { display: flex; gap: 6px; }
+    .pc-mini-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .pc-stats-row { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #e2e8f0; }
+    .pc-stat-in { color: #4ade80; font-weight: 700; }
+    .pc-stat-out { color: #fca5a5; font-weight: 700; }
+    .pc-site-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .pc-site-chips::-webkit-scrollbar { display: none; }
+    .pc-site-chip { flex-shrink: 0; font-size: 11px; background: rgba(255,255,255,0.12); color: #f1f5f9; padding: 3px 9px; border-radius: 9999px; white-space: nowrap; }
+
+    .pc-form-card { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .pc-top-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+    .pc-top-row select { font-weight: 700; color: #1e40af; background: #fff; border-color: #93c5fd; }
+    .pc-top-row input[type="date"] { width: auto; background: #fff; border-color: #93c5fd; }
+    .pc-type-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #dbeafe; padding: 4px; border-radius: 9px; }
+    .pc-type-tab { border: none; background: transparent; color: #1e40af; font-size: 12px; font-weight: 700; padding: 7px 4px; border-radius: 7px; cursor: pointer; transition: all 0.15s; }
+    .pc-type-tab.active { background: #2563eb; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.16); }
+
+    .pc-voice-bar { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 5px 10px 5px 6px; }
+    .pc-mic-btn { width: 32px; height: 32px; border-radius: 50%; background: #2563eb; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+    .pc-mic-btn.recording { background: #ef4444; animation: pulse 1.5s infinite; }
+    .pc-mic-btn svg { width: 17px; height: 17px; fill: currentColor; }
+    .pc-voice-input { border: none !important; padding: 4px 2px !important; font-size: 12px !important; background: transparent !important; flex: 1; }
+    .pc-voice-parse-btn { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 9999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    .pc-field { display: flex; flex-direction: column; gap: 4px; }
+    .pc-field label { font-size: 11px; font-weight: 700; color: #475569; }
+    .pc-field-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; }
+    .pc-vendor-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .pc-vendor-chip { background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .pc-vendor-chip.selected { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+
+    .pc-labor-box { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #fff; border: 1px solid #dbeafe; border-radius: 10px; padding: 8px; }
+    .pc-labor-calc { font-size: 12px; font-weight: 700; color: #1e40af; text-align: right; }
+    .pc-edit-banner { display: none; justify-content: space-between; align-items: center; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+    .pc-edit-banner.show { display: flex; }
+    .pc-edit-cancel { background: #fff; color: #92400e; border: 1px solid #fcd34d; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+    .pc-list-section { display: flex; flex-direction: column; gap: 8px; }
+    .pc-list-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pc-list-header h3 { font-size: 14px; font-weight: 700; color: #1e293b; }
+    .pc-list-header select { width: auto; max-width: 150px; padding: 4px 8px; font-size: 12px; }
+    .pc-tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .pc-tx-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .pc-tx-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .pc-tx-meta { font-size: 11px; color: #64748b; }
+    .pc-tx-title { font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-word; }
+    .pc-tx-note { font-size: 11px; color: #64748b; }
+    .pc-tx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+    .pc-tx-amount { font-size: 14px; font-weight: 800; }
+    .pc-tx-amount.out { color: #dc2626; }
+    .pc-tx-amount.in { color: #16a34a; }
+    .pc-tx-actions { display: flex; gap: 6px; }
+    .pc-tx-btn { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+    .pc-tx-btn.del { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
   </style>
 </head>
 <body>
@@ -170,6 +236,13 @@
       </div>
     </details>
 
+    <!-- 頂部模式切換 -->
+    <div class="app-tabs">
+      <button id="appTabDaily" type="button" class="app-tab active" onclick="switchAppTab('daily')">📋 施工日誌</button>
+      <button id="appTabPetty" type="button" class="app-tab" onclick="switchAppTab('petty')">💰 零用金</button>
+    </div>
+
+    <div id="dailyLogView" class="view-panel">
     <!-- 語音按鈕區 -->
     <div class="mic-section">
       <button id="micBtn" onclick="handleBtnClick()" class="mic-btn">
@@ -225,6 +298,109 @@
       <button id="sendBtn" onclick="sendToCloud()" class="btn-submit">➕ 累加儲存至雲端</button>
       <button id="delBtn" onclick="deleteDayLog()" class="btn-delete" title="清空該日期所有紀錄">🗑️ 清空</button>
     </div>
+    </div><!-- /dailyLogView -->
+
+    <!-- 💰 零用金分頁 -->
+    <div id="pettyCashView" class="view-panel" style="display:none;">
+      <div class="pc-summary-card">
+        <div class="pc-summary-top">
+          <div>
+            <div class="pc-balance-label">目前結餘</div>
+            <div id="pcBalanceVal" class="pc-balance-val">$--</div>
+          </div>
+          <div class="pc-summary-actions">
+            <button type="button" class="pc-mini-btn" onclick="fetchPettyCash(true)">🔄 同步</button>
+            <a id="pcSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="pc-mini-btn" style="display:none;">📊 開啟總表 ↗</a>
+          </div>
+        </div>
+        <div class="pc-stats-row">
+          <span>總存入 <span id="pcTotalInVal" class="pc-stat-in">$--</span></span>
+          <span>|</span>
+          <span>總支出 <span id="pcTotalOutVal" class="pc-stat-out">$--</span></span>
+        </div>
+        <div id="pcSiteChips" class="pc-site-chips"></div>
+      </div>
+
+      <div class="pc-form-card">
+        <div id="pcEditBanner" class="pc-edit-banner">
+          <span id="pcEditBannerText">✏️ 正在編輯第 -- 列紀錄</span>
+          <button type="button" class="pc-edit-cancel" onclick="cancelPettyCashEdit()">取消編輯</button>
+        </div>
+
+        <div class="pc-top-row">
+          <select id="pcSiteSelect" onchange="onPcSiteChange()"></select>
+          <input id="pcDate" type="date">
+        </div>
+
+        <div class="pc-type-tabs">
+          <button id="pcTypeHardware" type="button" class="pc-type-tab active" onclick="setPettyCashType('hardware')">🔧 五金雜支</button>
+          <button id="pcTypeLabor" type="button" class="pc-type-tab" onclick="setPettyCashType('labor')">👷 點工</button>
+          <button id="pcTypeDeposit" type="button" class="pc-type-tab" onclick="setPettyCashType('deposit')">💵 存入</button>
+        </div>
+
+        <div class="pc-voice-bar">
+          <button id="pcMicBtn" type="button" class="pc-mic-btn" onclick="togglePettyCashVoice()" title="語音速記零用金">
+            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+          </button>
+          <input id="pcVoiceInput" type="text" class="pc-voice-input" placeholder="語音/輸入速記（例：世界五金 大米袋 263元）">
+          <button type="button" class="pc-voice-parse-btn" onclick="applyPettyCashVoiceText()">解析</button>
+        </div>
+
+        <div id="pcVendorGroup" class="pc-field">
+          <label>商號</label>
+          <input id="pcVendor" type="text" placeholder="例：世界五金、十大行（可留空）">
+          <div id="pcVendorChips" class="pc-vendor-chips"></div>
+        </div>
+
+        <div id="pcLaborGroup" class="pc-field" style="display:none;">
+          <div class="pc-labor-box">
+            <div class="pc-field">
+              <label>大工 ($3,700)</label>
+              <input id="pcBigCount" type="number" min="0" step="0.5" placeholder="0" oninput="updateLaborPreview()">
+            </div>
+            <div class="pc-field">
+              <label>小工 ($2,700)</label>
+              <input id="pcSmallCount" type="number" min="0" step="0.5" placeholder="0" oninput="updateLaborPreview()">
+            </div>
+            <div class="pc-field">
+              <label>車資/加減</label>
+              <input id="pcLaborExtra" type="number" step="1" placeholder="0" oninput="updateLaborPreview()">
+            </div>
+          </div>
+          <div id="pcLaborCalc" class="pc-labor-calc">點工合計：$0</div>
+        </div>
+
+        <div id="pcSummaryAmountRow" class="pc-field-grid">
+          <div class="pc-field">
+            <label>摘要</label>
+            <input id="pcSummary" type="text" placeholder="例：大米袋50、膠帶">
+          </div>
+          <div id="pcAmountField" class="pc-field">
+            <label id="pcAmountLabel">金額</label>
+            <input id="pcAmount" type="number" min="0" step="0.01" placeholder="0">
+          </div>
+        </div>
+
+        <div class="pc-field">
+          <label>備註</label>
+          <input id="pcNote" type="text" placeholder="例：已開發票-12月、10/12廢鐵">
+        </div>
+
+        <button id="pcSubmitBtn" type="button" class="btn-submit" onclick="submitPettyCash()">💾 儲存零用金紀錄</button>
+      </div>
+
+      <div class="pc-list-section">
+        <div class="pc-list-header">
+          <h3>近期明細 <span id="pcListCount" style="font-size:11px; color:#64748b; font-weight:500;"></span></h3>
+          <select id="pcFilterSite" onchange="renderPettyCashList()">
+            <option value="">全部工地</option>
+          </select>
+        </div>
+        <div id="pcTxList" class="pc-tx-list">
+          <div class="files-empty">載入中...</div>
+        </div>
+      </div>
+    </div><!-- /pettyCashView -->
   </div>
 
   <!-- 案件檔案總覽彈窗 -->
@@ -342,6 +518,9 @@
       loadSites();
       loadCachedDriveFiles();
       setTargetDate(new Date());
+      const pcDateEl = document.getElementById('pcDate');
+      if (pcDateEl) pcDateEl.value = document.getElementById('logDate').value;
+      renderVendorChips();
       setWriteMode('append');
       initSpeech();
       // 啟動時背景自動同步進行中案場清單並查詢當日雲端紀錄
@@ -459,6 +638,7 @@
       if (prevSelected && sitesList.some(s => s.name === prevSelected)) {
         selectEl.value = prevSelected;
       }
+      syncPettyCashSiteSelect();
     }
 
     // ── 案件檔案總覽與 Google 雲端同步 ──
@@ -1177,6 +1357,529 @@
         fetchCurrentDayLog(false);
       } finally {
         delBtn.disabled = false;
+      }
+    }
+
+    // ── 💰 零用金整合模組 ──────────────────────────────────────────────
+    const DEFAULT_PC_VENDORS = ['世界五金', '十大行', '建達貨運', '小北', '振宇', '好市多', '全家', '蝦皮'];
+    let currentAppTab = 'daily';
+    let pcTxType = 'hardware'; // hardware | labor | deposit
+    let pcDataCache = null;
+    let pcEditingRowIndex = null;
+    let pcRecognition = null;
+    let pcIsRecording = false;
+
+    function formatCurrency(val) {
+      const n = Number(val) || 0;
+      const absStr = Math.abs(n).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+      return n < 0 ? `-$${absStr}` : `$${absStr}`;
+    }
+
+    function syncPettyCashSiteSelect() {
+      const pcSelect = document.getElementById('pcSiteSelect');
+      if (!pcSelect) return;
+      const prev = pcSelect.value;
+      const names = sitesList.map(s => s.name);
+      if (!names.includes('其他')) names.push('其他');
+
+      pcSelect.innerHTML = '';
+      names.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = `工地：${name}`;
+        pcSelect.appendChild(opt);
+      });
+
+      const dailySite = document.getElementById('siteSelect')?.value;
+      if (prev && names.includes(prev)) {
+        pcSelect.value = prev;
+      } else if (dailySite && names.includes(dailySite)) {
+        pcSelect.value = dailySite;
+      }
+    }
+
+    function onPcSiteChange() {
+      const dailySelect = document.getElementById('siteSelect');
+      const pcSite = document.getElementById('pcSiteSelect').value;
+      if (dailySelect && sitesList.some(s => s.name === pcSite)) {
+        dailySelect.value = pcSite;
+      }
+    }
+
+    function switchAppTab(tab) {
+      currentAppTab = tab;
+      const isDaily = tab === 'daily';
+      document.getElementById('appTabDaily').classList.toggle('active', isDaily);
+      document.getElementById('appTabPetty').classList.toggle('active', !isDaily);
+      document.getElementById('dailyLogView').style.display = isDaily ? 'flex' : 'none';
+      document.getElementById('pettyCashView').style.display = isDaily ? 'none' : 'flex';
+
+      if (!isDaily) {
+        // 共用主畫面的日期與工地
+        const dailyDate = document.getElementById('logDate').value;
+        if (dailyDate && !pcEditingRowIndex) {
+          document.getElementById('pcDate').value = dailyDate;
+        }
+        const dailySite = document.getElementById('siteSelect').value;
+        const pcSelect = document.getElementById('pcSiteSelect');
+        if (dailySite && !pcEditingRowIndex && Array.from(pcSelect.options).some(o => o.value === dailySite)) {
+          pcSelect.value = dailySite;
+        }
+        if (!pcDataCache) {
+          fetchPettyCash(false);
+        }
+      }
+    }
+
+    function setPettyCashType(type) {
+      pcTxType = type;
+      document.getElementById('pcTypeHardware').classList.toggle('active', type === 'hardware');
+      document.getElementById('pcTypeLabor').classList.toggle('active', type === 'labor');
+      document.getElementById('pcTypeDeposit').classList.toggle('active', type === 'deposit');
+
+      const siteEl = document.getElementById('pcSiteSelect');
+      const vendorGroup = document.getElementById('pcVendorGroup');
+      const laborGroup = document.getElementById('pcLaborGroup');
+      const amountField = document.getElementById('pcAmountField');
+      const summaryAmountRow = document.getElementById('pcSummaryAmountRow');
+      const amountLabel = document.getElementById('pcAmountLabel');
+
+      if (type === 'hardware') {
+        siteEl.disabled = false;
+        vendorGroup.style.display = 'flex';
+        laborGroup.style.display = 'none';
+        amountField.style.display = 'flex';
+        summaryAmountRow.style.gridTemplateColumns = '1.35fr 1fr';
+        amountLabel.innerText = '五金金額';
+      } else if (type === 'labor') {
+        siteEl.disabled = false;
+        vendorGroup.style.display = 'none';
+        laborGroup.style.display = 'flex';
+        amountField.style.display = 'none';
+        summaryAmountRow.style.gridTemplateColumns = '1fr';
+        updateLaborPreview();
+      } else {
+        siteEl.disabled = true;
+        vendorGroup.style.display = 'none';
+        laborGroup.style.display = 'none';
+        amountField.style.display = 'flex';
+        summaryAmountRow.style.gridTemplateColumns = '1.35fr 1fr';
+        amountLabel.innerText = '存入金額';
+      }
+    }
+
+    function updateLaborPreview() {
+      const big = Number(document.getElementById('pcBigCount').value) || 0;
+      const small = Number(document.getElementById('pcSmallCount').value) || 0;
+      const extra = Number(document.getElementById('pcLaborExtra').value) || 0;
+      const total = big * 3700 + small * 2700 + extra;
+      document.getElementById('pcLaborCalc').innerText = `點工合計：${formatCurrency(total)}`;
+    }
+
+    function renderVendorChips(cloudVendors) {
+      const container = document.getElementById('pcVendorChips');
+      if (!container) return;
+      const merged = [];
+      (cloudVendors || []).concat(DEFAULT_PC_VENDORS).forEach(v => {
+        if (v && !merged.includes(v)) merged.push(v);
+      });
+      const currentVendor = document.getElementById('pcVendor')?.value.trim() || '';
+      container.innerHTML = '';
+      merged.slice(0, 8).forEach(v => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pc-vendor-chip' + (currentVendor === v ? ' selected' : '');
+        btn.innerText = v;
+        btn.onclick = () => {
+          document.getElementById('pcVendor').value = v;
+          renderVendorChips(cloudVendors);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    async function fetchPettyCash(isManual) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return;
+      const listEl = document.getElementById('pcTxList');
+      if (isManual) listEl.innerHTML = '<div class="files-empty">同步雲端零用金中...</div>';
+
+      try {
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${gasUrl}${sep}action=getPettyCash&limit=100`, { method: 'GET' });
+        const data = await res.json();
+        if (data.status !== 'success') throw new Error(data.message || '讀取失敗');
+        applyPettyCashResponse(data);
+      } catch (err) {
+        if (isManual) alert(`讀取零用金失敗：${err.message || err}`);
+        if (!pcDataCache) {
+          listEl.innerHTML = `<div class="files-empty">⚠️ 無法連線讀取零用金（請確認 GAS 已部署最新版）</div>`;
+        }
+      }
+    }
+
+    function applyPettyCashResponse(data) {
+      pcDataCache = data;
+      const sum = data.summary || {};
+      document.getElementById('pcBalanceVal').innerText = formatCurrency(sum.balance || 0);
+      document.getElementById('pcTotalInVal').innerText = formatCurrency(sum.totalIn || 0);
+      document.getElementById('pcTotalOutVal').innerText = formatCurrency(sum.totalOut || 0);
+
+      const sheetLink = document.getElementById('pcSheetLink');
+      if (data.sheetUrl) {
+        sheetLink.href = data.sheetUrl;
+        sheetLink.style.display = 'inline-block';
+      }
+
+      const chipsEl = document.getElementById('pcSiteChips');
+      chipsEl.innerHTML = '';
+      (sum.siteTotals || []).forEach(st => {
+        const span = document.createElement('span');
+        span.className = 'pc-site-chip';
+        span.innerText = `${st.site} ${formatCurrency(st.total)}`;
+        chipsEl.appendChild(span);
+      });
+
+      renderVendorChips(data.vendors || []);
+
+      // 更新明細篩選選單
+      const filterEl = document.getElementById('pcFilterSite');
+      const prevFilter = filterEl.value;
+      const siteSet = new Set(['存入']);
+      (data.items || []).forEach(item => { if (item.site) siteSet.add(item.site); });
+      filterEl.innerHTML = '<option value="">全部工地</option>';
+      Array.from(siteSet).forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        filterEl.appendChild(opt);
+      });
+      if (prevFilter && siteSet.has(prevFilter)) filterEl.value = prevFilter;
+
+      renderPettyCashList();
+    }
+
+    function renderPettyCashList() {
+      const listEl = document.getElementById('pcTxList');
+      const countEl = document.getElementById('pcListCount');
+      if (!pcDataCache || !Array.isArray(pcDataCache.items)) return;
+
+      const filterSite = document.getElementById('pcFilterSite').value;
+      const rows = filterSite
+        ? pcDataCache.items.filter(x => x.site === filterSite)
+        : pcDataCache.items;
+
+      countEl.innerText = `(${rows.length} 筆)`;
+      if (rows.length === 0) {
+        listEl.innerHTML = '<div class="files-empty">目前沒有符合條件的零用金紀錄</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      rows.slice(0, 40).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'pc-tx-item';
+        const isIn = item.subtotal > 0;
+        const shortDate = item.date ? item.date.slice(5).replace('-', '/') : '--/--';
+        let vendorTag = item.vendor || '';
+        if (item.txType === 'labor') {
+          const parts = [];
+          if (item.big) parts.push(`大${item.big}`);
+          if (item.small) parts.push(`小${item.small}`);
+          vendorTag = `點工${parts.length ? '(' + parts.join('') + ')' : ''}`;
+        } else if (item.txType === 'deposit') {
+          vendorTag = '存入';
+        }
+        const metaLine = [shortDate, item.site, vendorTag].filter(Boolean).join(' · ');
+        const titleLine = item.summary || (item.txType === 'deposit' ? '零用金存入' : (vendorTag || '雜支'));
+
+        card.innerHTML = `
+          <div class="pc-tx-main">
+            <div class="pc-tx-meta">${escapeHtml(metaLine)}</div>
+            <div class="pc-tx-title">${escapeHtml(titleLine)}</div>
+            ${item.note ? `<div class="pc-tx-note">備註：${escapeHtml(item.note)}</div>` : ''}
+          </div>
+          <div class="pc-tx-right">
+            <div class="pc-tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : ''}${formatCurrency(item.subtotal)}</div>
+            <div class="pc-tx-actions">
+              <button type="button" class="pc-tx-btn" onclick="editPettyCashItem(${item.rowIndex})" title="編輯">✏️</button>
+              <button type="button" class="pc-tx-btn del" onclick="deletePettyCashItem(${item.rowIndex})" title="刪除">🗑️</button>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function togglePettyCashVoice() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return alert('此瀏覽器不支援語音辨識，請直接輸入文字後點「解析」。');
+
+      if (!pcRecognition) {
+        pcRecognition = new SpeechRec();
+        pcRecognition.lang = 'zh-TW';
+        pcRecognition.continuous = false;
+        pcRecognition.interimResults = true;
+        pcRecognition.onresult = (event) => {
+          let txt = '';
+          for (let i = 0; i < event.results.length; i++) txt += event.results[i][0].transcript;
+          document.getElementById('pcVoiceInput').value = txt;
+        };
+        pcRecognition.onerror = () => {
+          pcIsRecording = false;
+          document.getElementById('pcMicBtn').classList.remove('recording');
+        };
+        pcRecognition.onend = () => {
+          pcIsRecording = false;
+          document.getElementById('pcMicBtn').classList.remove('recording');
+          if (document.getElementById('pcVoiceInput').value.trim()) {
+            applyPettyCashVoiceText();
+          }
+        };
+      }
+
+      if (pcIsRecording) {
+        pcRecognition.stop();
+      } else {
+        document.getElementById('pcVoiceInput').value = '';
+        pcIsRecording = true;
+        document.getElementById('pcMicBtn').classList.add('recording');
+        pcRecognition.start();
+      }
+    }
+
+    function applyPettyCashVoiceText() {
+      let text = document.getElementById('pcVoiceInput').value.trim();
+      if (!text) return;
+
+      // 1. 解析日期（昨天 / 前天 / M月D日）
+      const d = new Date();
+      if (text.includes('昨天')) {
+        d.setDate(d.getDate() - 1);
+        text = text.replace(/昨天/g, '');
+      } else if (text.includes('前天')) {
+        d.setDate(d.getDate() - 2);
+        text = text.replace(/前天/g, '');
+      } else {
+        const md = text.match(/(\d{1,2})月(\d{1,2})[日號]/);
+        if (md) {
+          d.setMonth(Number(md[1]) - 1, Number(md[2]));
+          text = text.replace(md[0], '');
+        }
+      }
+      document.getElementById('pcDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+      // 2. 解析工地
+      const pcSelect = document.getElementById('pcSiteSelect');
+      for (const s of sitesList) {
+        const kws = [s.name, ...(s.keywords || [])];
+        const hit = kws.find(k => k && text.includes(k));
+        if (hit) {
+          pcSelect.value = s.name;
+          text = text.replace(hit, '');
+          break;
+        }
+      }
+      if (text.includes('其他')) {
+        pcSelect.value = '其他';
+        text = text.replace(/其他/g, '');
+      }
+
+      // 3. 判斷類型：存入 vs 點工 vs 五金
+      if (/(存入|入帳|撥款|領款|廢鐵)/.test(text)) {
+        setPettyCashType('deposit');
+        const amtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:元|塊|萬)?/);
+        if (amtMatch) {
+          let amt = Number(amtMatch[1]);
+          if (amtMatch[0].includes('萬')) amt *= 10000;
+          document.getElementById('pcAmount').value = amt;
+          text = text.replace(amtMatch[0], '');
+        }
+        document.getElementById('pcSummary').value = text.replace(/(存入|入帳|撥款)/g, '').trim();
+        return;
+      }
+
+      const hasLabor = /(點工|大工|小工|大\s*\d+|小\s*\d+)/.test(text);
+      if (hasLabor) {
+        setPettyCashType('labor');
+        let big = 0;
+        let small = 0;
+        const mBig = text.match(/大工?\s*(\d+(?:\.\d+)?)/);
+        if (mBig) { big = Number(mBig[1]); text = text.replace(mBig[0], ''); }
+        const mSmall = text.match(/小工?\s*(\d+(?:\.\d+)?)/);
+        if (mSmall) { small = Number(mSmall[1]); text = text.replace(mSmall[0], ''); }
+        document.getElementById('pcBigCount').value = big || '';
+        document.getElementById('pcSmallCount').value = small || '';
+        updateLaborPreview();
+        document.getElementById('pcSummary').value = text.replace(/點工/g, '').trim();
+        return;
+      }
+
+      // 五金雜支
+      setPettyCashType('hardware');
+      const knownVendors = [];
+      (pcDataCache?.vendors || []).concat(DEFAULT_PC_VENDORS).forEach(v => {
+        if (v && !knownVendors.includes(v)) knownVendors.push(v);
+      });
+      for (const v of knownVendors) {
+        if (text.includes(v)) {
+          document.getElementById('pcVendor').value = v;
+          text = text.replace(v, '');
+          break;
+        }
+      }
+      renderVendorChips(pcDataCache?.vendors || []);
+
+      if (/(已開發票|發票)/.test(text)) {
+        const inv = text.match(/已開發票[^\s,，]*/);
+        document.getElementById('pcNote').value = inv ? inv[0] : '已開發票';
+        text = text.replace(inv ? inv[0] : /發票/g, '');
+      }
+
+      const amtMatches = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(?:元|塊)?/g)];
+      if (amtMatches.length > 0) {
+        const lastMatch = amtMatches[amtMatches.length - 1];
+        document.getElementById('pcAmount').value = Number(lastMatch[1]);
+        text = text.replace(lastMatch[0], '');
+      }
+
+      document.getElementById('pcSummary').value = text.replace(/^[、,，\s]+|[、,，\s]+$/g, '');
+    }
+
+    function editPettyCashItem(rowIndex) {
+      if (!pcDataCache || !pcDataCache.items) return;
+      const item = pcDataCache.items.find(x => x.rowIndex === rowIndex);
+      if (!item) return;
+
+      pcEditingRowIndex = rowIndex;
+      document.getElementById('pcEditBanner').classList.add('show');
+      document.getElementById('pcEditBannerText').innerText = `✏️ 編輯紀錄（${item.date} · ${item.site}）`;
+      document.getElementById('pcSubmitBtn').innerText = '✏️ 儲存修改';
+
+      setPettyCashType(item.txType);
+      document.getElementById('pcDate').value = item.date || '';
+      const pcSelect = document.getElementById('pcSiteSelect');
+      if (item.site && item.site !== '存入') {
+        if (!Array.from(pcSelect.options).some(o => o.value === item.site)) {
+          const opt = document.createElement('option');
+          opt.value = item.site;
+          opt.textContent = `工地：${item.site}`;
+          pcSelect.appendChild(opt);
+        }
+        pcSelect.value = item.site;
+      }
+
+      document.getElementById('pcVendor').value = item.vendor || '';
+      document.getElementById('pcSummary').value = item.summary || '';
+      document.getElementById('pcNote').value = item.note || '';
+      document.getElementById('pcBigCount').value = item.big || '';
+      document.getElementById('pcSmallCount').value = item.small || '';
+      document.getElementById('pcLaborExtra').value = item.laborExtra || '';
+      if (item.txType === 'deposit') {
+        document.getElementById('pcAmount').value = Math.abs(item.subtotal || 0);
+      } else if (item.txType === 'hardware') {
+        document.getElementById('pcAmount').value = item.hardware || Math.abs(item.subtotal || 0);
+      } else {
+        updateLaborPreview();
+      }
+      renderVendorChips(pcDataCache.vendors || []);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelPettyCashEdit() {
+      pcEditingRowIndex = null;
+      document.getElementById('pcEditBanner').classList.remove('show');
+      document.getElementById('pcSubmitBtn').innerText = '💾 儲存零用金紀錄';
+      document.getElementById('pcVendor').value = '';
+      document.getElementById('pcSummary').value = '';
+      document.getElementById('pcAmount').value = '';
+      document.getElementById('pcNote').value = '';
+      document.getElementById('pcBigCount').value = '';
+      document.getElementById('pcSmallCount').value = '';
+      document.getElementById('pcLaborExtra').value = '';
+      updateLaborPreview();
+      renderVendorChips(pcDataCache?.vendors || []);
+    }
+
+    async function submitPettyCash() {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
+
+      const dateVal = document.getElementById('pcDate').value;
+      const siteVal = pcTxType === 'deposit' ? '存入' : document.getElementById('pcSiteSelect').value;
+      const vendorVal = document.getElementById('pcVendor').value.trim();
+      const summaryVal = document.getElementById('pcSummary').value.trim();
+      const noteVal = document.getElementById('pcNote').value.trim();
+      const bigVal = Number(document.getElementById('pcBigCount').value) || 0;
+      const smallVal = Number(document.getElementById('pcSmallCount').value) || 0;
+      const laborExtraVal = Number(document.getElementById('pcLaborExtra').value) || 0;
+      const amountVal = Number(document.getElementById('pcAmount').value) || 0;
+
+      if (pcTxType === 'labor') {
+        if (bigVal <= 0 && smallVal <= 0 && laborExtraVal === 0) {
+          return alert('請輸入大工或小工人數！');
+        }
+      } else {
+        if (amountVal <= 0) return alert('請輸入有效金額！');
+      }
+
+      const btn = document.getElementById('pcSubmitBtn');
+      const prevText = btn.innerText;
+      btn.innerText = '正在同步雲端...';
+      btn.disabled = true;
+
+      try {
+        const payload = {
+          action: pcEditingRowIndex ? 'updatePettyCash' : 'addPettyCash',
+          rowIndex: pcEditingRowIndex,
+          txType: pcTxType,
+          site: siteVal,
+          date: dateVal,
+          vendor: pcTxType === 'labor' ? '點工' : vendorVal,
+          summary: summaryVal,
+          hardware: pcTxType === 'hardware' ? amountVal : 0,
+          amount: amountVal,
+          big: bigVal,
+          small: smallVal,
+          laborExtra: laborExtraVal,
+          note: noteVal
+        };
+
+        const res = await fetch(gasUrl, { method: 'POST', body: JSON.stringify(payload) });
+        const resp = await res.json();
+        if (resp.status !== 'success') throw new Error(resp.message || '寫入失敗');
+
+        applyPettyCashResponse(resp);
+        cancelPettyCashEdit();
+        document.getElementById('pcVoiceInput').value = '';
+        alert(resp.message || '已儲存零用金紀錄！');
+      } catch (err) {
+        alert(`儲存失敗：${err.message || err}`);
+      } finally {
+        btn.disabled = false;
+        if (!pcEditingRowIndex) btn.innerText = '💾 儲存零用金紀錄';
+        else btn.innerText = prevText;
+      }
+    }
+
+    async function deletePettyCashItem(rowIndex) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
+      const item = pcDataCache?.items?.find(x => x.rowIndex === rowIndex);
+      const label = item ? `${item.date} ${item.site} ${item.summary || item.vendor} (${formatCurrency(item.subtotal)})` : `第 ${rowIndex} 列`;
+      if (!confirm(`確定要刪除這筆零用金紀錄嗎？\n${label}`)) return;
+
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'deletePettyCash', rowIndex: rowIndex })
+        });
+        const resp = await res.json();
+        if (resp.status !== 'success') throw new Error(resp.message || '刪除失敗');
+        if (pcEditingRowIndex === rowIndex) cancelPettyCashEdit();
+        applyPettyCashResponse(resp);
+      } catch (err) {
+        alert(`刪除失敗：${err.message || err}`);
       }
     }
   </script>

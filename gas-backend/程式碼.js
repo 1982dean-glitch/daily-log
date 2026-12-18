@@ -52,6 +52,13 @@ function doGet(e) {
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }
+    if (action === "getPettyCash") {
+      const site = String((e.parameter && e.parameter.site) || "").trim();
+      const limit = Number((e.parameter && e.parameter.limit) || 100);
+      const payload = getPettyCashData_({ site: site, limit: limit });
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
     return ContentService.createTextOutput("✅ 施工日誌 API 連線正常（支援動態工地、當日查詢、總表同步與雲端檔案總覽）！");
   } catch (err) {
     return ContentService.createTextOutput(JSON.stringify({
@@ -140,7 +147,7 @@ function listProjectFiles_() {
   const active = [];
   const reference = [];
   rootSheets.forEach(item => {
-    if (/(總表|範本|模板|架構)/.test(item.name)) {
+    if (/(總表|範本|模板|架構|零用金)/.test(item.name)) {
       reference.push(item);
     } else {
       active.push(item);
@@ -288,6 +295,21 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     if (data.action === "syncMaster") {
       const payload = syncMasterSummary();
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (data.action === "addPettyCash") {
+      const payload = addPettyCashEntry_(data);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (data.action === "updatePettyCash") {
+      const payload = updatePettyCashEntry_(data);
+      return ContentService.createTextOutput(JSON.stringify(payload))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    if (data.action === "deletePettyCash") {
+      const payload = deletePettyCashEntry_(data);
       return ContentService.createTextOutput(JSON.stringify(payload))
         .setMimeType(ContentService.MimeType.JSON);
     }

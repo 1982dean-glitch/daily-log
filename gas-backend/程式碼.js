@@ -5,8 +5,8 @@ const SITES_MAP = {
   "SME": "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk"
 };
 
-// 雲端資料夾與全案場總表設定（透過錨點試算表自動定位「施工日誌」與其下「已完工」資料夾）
-const MAIN_FOLDER_NAME = "施工日誌";
+// 雲端資料夾與全案場總表設定（使用固定 FOLDER_ID 定位 Daily Log 主資料夾與其下「已完工」子資料夾）
+const FOLDER_ID = "1Ol5Jo8ZKCsEQUZsAGAxAYxx_jq2H4fyD";
 const COMPLETED_FOLDER_NAME = "已完工";
 const MASTER_SHEET_ID = "1mSAW5G6e6JfQcpQgi76GROMITxg6A6Ztqv-pLznO79s"; // 施工日誌-全案場總表
 const MASTER_WORK_HEADERS = ["大工", "小工", "隔間", "油漆", "木工", "金屬", "空調", "泥作", "機電", "清運", "其他"]; // D..N 共 11 欄
@@ -16,11 +16,6 @@ const MASTER_TAB_NAME_BY_ID = {
   "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o": "板橋電銷",
   "1bjRHFVJGctu9rndm1XsGhaWynYDKU-GY9AU6SgyTXdk": "SME"
 };
-const ANCHOR_SHEET_IDS = [
-  MASTER_SHEET_ID,                                // 施工日誌-全案場總表
-  "1VL9Px8nqxFva_KEXhsYnbWeAcgSKhlXD4AEGOFelB_o", // 日誌-板橋電銷
-  "1TXXltNAvh6aKjvFi8opKfa0sDkFb6niDp4R3g9sIe70"  // 日誌-範本
-];
 
 /**
  * 首次啟用 Google 雲端硬碟檔案總覽時，可在 Apps Script 編輯器手動執行此函式一次以完成授權。
@@ -76,37 +71,14 @@ function doGet(e) {
 
 function resolveProjectFolders_() {
   let mainFolder = null;
-  let fallbackFolder = null;
-
-  for (let i = 0; i < ANCHOR_SHEET_IDS.length; i++) {
-    try {
-      const file = DriveApp.getFileById(ANCHOR_SHEET_IDS[i]);
-      const parents = file.getParents();
-      while (parents.hasNext()) {
-        const parent = parents.next();
-        if (!fallbackFolder) fallbackFolder = parent;
-        if (parent.getName() === MAIN_FOLDER_NAME) {
-          mainFolder = parent;
-          break;
-        }
-      }
-      if (mainFolder) break;
-    } catch (e) {
-      // 略過無權限或已移動的錨點檔案，繼續嘗試下一個
-    }
+  try {
+    mainFolder = DriveApp.getFolderById(FOLDER_ID);
+  } catch (e) {
+    throw new Error(`找不到指定的雲端資料夾（ID: ${FOLDER_ID}），請確認資料夾是否存在與權限設定！`);
   }
 
-  if (!mainFolder) {
-    const foldersByName = DriveApp.getFoldersByName(MAIN_FOLDER_NAME);
-    if (foldersByName.hasNext()) {
-      mainFolder = foldersByName.next();
-    } else if (fallbackFolder) {
-      mainFolder = fallbackFolder;
-    }
-  }
-
-  if (!mainFolder) {
-    throw new Error(`找不到【${MAIN_FOLDER_NAME}】雲端資料夾，請確認檔案位置與權限！`);
+  if (!mainFolder || mainFolder.isTrashed()) {
+    throw new Error(`找不到指定的雲端資料夾（ID: ${FOLDER_ID}），請確認資料夾未被移至垃圾桶！`);
   }
 
   let completedFolder = null;
@@ -167,7 +139,7 @@ function listProjectFiles_() {
     mainFolder: {
       id: mainFolder.getId(),
       name: mainFolder.getName(),
-      url: mainFolder.getUrl()
+      url: "https://drive.google.com/drive/folders/" + FOLDER_ID
     },
     completedFolder: completedFolder ? {
       id: completedFolder.getId(),

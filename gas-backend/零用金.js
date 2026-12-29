@@ -1,9 +1,10 @@
 // ── 施工零用金雲端模組 ──────────────────────────────────────────────
 const PETTY_CASH_FILE_NAME = "施工零用金";
 const PETTY_CASH_SHEET_NAME = "115";
+const PETTY_CASH_DASHBOARD_NAME = "Dashboard總覽";
 const PETTY_CASH_PROP_KEY = "PETTY_CASH_SHEET_ID";
-const PETTY_CASH_HEADER_ROW = 17;
-const PETTY_CASH_DATA_START_ROW = 18;
+const PETTY_CASH_HEADER_ROW = 3;
+const PETTY_CASH_DATA_START_ROW = 4;
 const LABOR_BIG_RATE = 3700;
 const LABOR_SMALL_RATE = 2700;
 
@@ -42,20 +43,19 @@ function resolvePettyCashSpreadsheet_() {
     return SpreadsheetApp.openById(id);
   }
 
-  // 尚未建立：建立新試算表並移至「施工日誌」資料夾
   const ss = SpreadsheetApp.create(PETTY_CASH_FILE_NAME);
   const newId = ss.getId();
   try {
     DriveApp.getFileById(newId).moveTo(mainFolder);
   } catch (e) {
-    // 若無 moveTo 權限仍可正常讀寫，僅留存於根目錄
+    // 若無 moveTo 權限仍可正常讀寫
   }
   props.setProperty(PETTY_CASH_PROP_KEY, newId);
   return ss;
 }
 
 /**
- * 確保工作表結構與統計公式就緒；若為全新空白表則自動匯入歷史種子資料
+ * 確保工作表結構與精簡版面就緒；若偵測到舊版第 17 列表頭則自動安全遷移
  */
 function ensurePettyCashSheet_(ss) {
   let sheet = ss.getSheetByName(PETTY_CASH_SHEET_NAME);
@@ -72,12 +72,15 @@ function ensurePettyCashSheet_(ss) {
     isNewSheet = true;
   }
 
-  const headerVal = String(sheet.getRange(PETTY_CASH_HEADER_ROW, 1).getValue() || "").trim();
-  if (isNewSheet || headerVal !== "工地") {
+  const row3Header = String(sheet.getRange(PETTY_CASH_HEADER_ROW, 1).getValue() || "").trim();
+  const row17Header = String(sheet.getRange(17, 1).getValue() || "").trim();
+
+  if (!isNewSheet && row3Header !== "工地" && row17Header === "工地") {
+    migrateLegacyPettyCashLayout_(sheet);
+  } else if (isNewSheet || row3Header !== "工地") {
     setupPettyCashLayout_(sheet);
   }
 
-  // 若明細區尚無任何資料，匯入歷史種子資料（僅執行一次）
   if (sheet.getLastRow() < PETTY_CASH_DATA_START_ROW && typeof PETTY_CASH_SEED_ROWS !== "undefined" && PETTY_CASH_SEED_ROWS.length > 0) {
     seedPettyCashHistory_(sheet, PETTY_CASH_SEED_ROWS);
   }
@@ -85,26 +88,70 @@ function ensurePettyCashSheet_(ss) {
   return sheet;
 }
 
+/**
+ * 將舊版（第 1～16 列統計/空白 + 第 17 列表頭）安全遷移為精簡版（第 1 列餘額 + 第 3 列表頭 + 第 4 列起明細）
+ */
+function migrateLegacyPettyCashLayout_(sheet) {
+  // 1. 先清除舊版統計區（第 1～16 列，含舊的 E1 QUERY 公式）
+  sheet.getRange(1, 1, 16, Math.max(sheet.getMaxColumns(), 12)).clearContent().clearFormat();
+  // 解除 A1:B1, A2:B2, A3:B3 可能存在的合併儲存格
+  try {
+    sheet.getRange("A1:B3").breakApart();
+  } catch (e) {}
+
+  // 2. 刪除第 3～16 列（共 14 列），使原本第 17 列表頭移至第 3 列、第 18 列資料移至第 4 列
+  sheet.deleteRows(3, 14);
+
+  // 3. 套用新版第 1 列精簡餘額與第 3 列表頭樣式
+  setupPettyCashLayout_(sheet);
+
+  // 4. 重新校準第 4 列起每一列的 E（點工）與 G（小計）公式列號
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= PETTY_CASH_DATA_START_ROW) {
+    const numRows = lastRow - PETTY_CASH_DATA_START_ROW + 1;
+    const values = sheet.getRange(PETTY_CASH_DATA_START_ROW, 1, numRows, 10).getValues();
+    const formulas = sheet.getRange(PETTY_CASH_DATA_START_ROW, 1, numRows, 10).getFormulas();
+
+    for (let i = 0; i < numRows; i++) {
+      const rowNum = PETTY_CASH_DATA_START_ROW + i;
+      const site = String(values[i][0] || "").trim();
+      const subtotalVal = Number(values[i][6]) || 0;
+      const isDeposit = site === "存入" || (subtotalVal > 0 && !formulas[i][6]);
+
+      // E 欄點工公式保留可能的加減微調（例如 +50）
+      const oldEFormula = String(formulas[i][4] || "");
+      let extraSuffix = "";
+      const extraMatch = oldEFormula.match(/J\d+\s*([+-]\s*\d+(?:\.\d+)?)/i);
+      if (extraMatch) {
+        extraSuffix = extraMatch[1].replace(/\s+/g, "");
+      }
+      sheet.getRange(rowNum, 5).setFormula(`=${LABOR_BIG_RATE}*I${rowNum}+${LABOR_SMALL_RATE}*J${rowNum}${extraSuffix}`);
+
+      if (!isDeposit) {
+        sheet.getRange(rowNum, 7).setFormula(`=-(E${rowNum}+F${rowNum})`);
+      }
+    }
+    sheet.getRange(PETTY_CASH_DATA_START_ROW, 2, numRows, 1).setNumberFormat("yyyy/mm/dd");
+    sheet.getRange(PETTY_CASH_DATA_START_ROW, 5, numRows, 3).setNumberFormat("#,##0.##");
+  }
+  SpreadsheetApp.flush();
+}
+
 function setupPettyCashLayout_(sheet) {
-  // 統計摘要區 (Row 1~3)
-  sheet.getRange("A1").setFormula('=SUMIF(G18:G, ">0")').setNumberFormat("#,##0");
-  sheet.getRange("C1").setValue("總存入");
-  sheet.getRange("A2").setFormula('=SUMIF(G18:G, "<0")').setNumberFormat("#,##0.##");
-  sheet.getRange("C2").setValue("總支出");
-  sheet.getRange("A3").setFormula("=A1+A2").setNumberFormat("#,##0.##");
-  sheet.getRange("C3").setValue("目前結餘");
+  // 第 1 列：精簡餘額列（A1:F1）
+  sheet.getRange("A1:F1").clearContent();
+  sheet.getRange("A1").setValue("總存入").setFontColor("#475569").setHorizontalAlignment("right");
+  sheet.getRange("B1").setFormula('=SUMIF(G4:G, ">0")').setNumberFormat("#,##0").setFontColor("#15803d");
+  sheet.getRange("C1").setValue("總支出").setFontColor("#475569").setHorizontalAlignment("right");
+  sheet.getRange("D1").setFormula('=SUMIF(G4:G, "<0")').setNumberFormat("#,##0.##").setFontColor("#b91c1c");
+  sheet.getRange("E1").setValue("目前結餘").setFontColor("#1e293b").setHorizontalAlignment("right");
+  sheet.getRange("F1").setFormula("=B1+D1").setNumberFormat("#,##0.##").setFontColor("#1d4ed8").setFontSize(12);
+  sheet.getRange("A1:F1").setFontWeight("bold").setBackground("#f8fafc");
 
-  sheet.getRange("A1:C3").setFontWeight("bold");
-  sheet.getRange("A1").setFontColor("#15803d");
-  sheet.getRange("A2").setFontColor("#b91c1c");
-  sheet.getRange("A3").setFontColor("#1e40af").setFontSize(12);
+  // 第 2 列：保留 1 列空白間隔
+  sheet.getRange("A2:J2").clearContent().setBackground(null);
 
-  // 月別 × 工地支出樞紐表（Google Sheets 原生 QUERY）
-  sheet.getRange("E1").setFormula(
-    '=IFERROR(QUERY(A17:G, "select month(B)+1, sum(G) where A is not null and A <> \'存入\' and B is not null group by month(B)+1 pivot A label month(B)+1 \'月份\'", 1), "尚無支出資料")'
-  );
-
-  // 明細表頭 (Row 17)
+  // 第 3 列：明細表頭
   const headers = ["工地", "日期", "商號", "摘要", "點工", "五金", "小計", "備註", "大", "小"];
   const headerRange = sheet.getRange(PETTY_CASH_HEADER_ROW, 1, 1, headers.length);
   headerRange.setValues([headers]);
@@ -126,7 +173,7 @@ function parseYmdToDate_(dateStr) {
 }
 
 function buildPettyCashRowValues_(entry, rowNum) {
-  const txType = String(entry.txType || "").trim(); // hardware | labor | deposit
+  const txType = String(entry.txType || "").trim();
   const isDeposit = txType === "deposit" || String(entry.site || "").trim() === "存入";
   const site = isDeposit ? "存入" : (String(entry.site || "").trim() || "其他");
   const dateObj = parseYmdToDate_(entry.date);
@@ -202,6 +249,197 @@ function seedPettyCashHistory_(sheet, seedRows) {
     range.setValues(rows);
     sheet.getRange(PETTY_CASH_DATA_START_ROW, 2, rows.length, 1).setNumberFormat("yyyy/mm/dd");
     sheet.getRange(PETTY_CASH_DATA_START_ROW, 5, rows.length, 3).setNumberFormat("#,##0.##");
+  }
+}
+
+/**
+ * 重建獨立的《Dashboard總覽》分頁（含各工地×月份支出總表與點工/五金拆解統計）
+ */
+function rebuildPettyCashDashboard_(ss, items, summary) {
+  let dash = ss.getSheetByName(PETTY_CASH_DASHBOARD_NAME);
+  if (!dash) {
+    dash = ss.insertSheet(PETTY_CASH_DASHBOARD_NAME, 0);
+  } else {
+    const sheets = ss.getSheets();
+    if (sheets[0].getSheetId() !== dash.getSheetId()) {
+      ss.setActiveSheet(dash);
+      ss.moveActiveSheet(1);
+    }
+  }
+
+  dash.clear();
+  const syncedAt = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy/MM/dd HH:mm");
+
+  // ── 1. 頂部標題與總覽 KPI ──
+  dash.getRange("A1:G1").merge()
+    .setValue("💰 施工零用金 Dashboard 總覽")
+    .setFontSize(14)
+    .setFontWeight("bold")
+    .setBackground("#0f172a")
+    .setFontColor("#ffffff")
+    .setVerticalAlignment("middle");
+  dash.setRowHeight(1, 34);
+
+  dash.getRange("A2:G2").merge()
+    .setValue(`最後更新：${syncedAt}　｜　明細來源：${PETTY_CASH_SHEET_NAME} 工作表`)
+    .setFontSize(10)
+    .setFontColor("#64748b")
+    .setBackground("#f8fafc");
+
+  const kpiHeaders = ["總存入", "總支出", "目前結餘", "有效筆數"];
+  const kpiValues = [summary.totalIn, summary.totalOut, summary.balance, items.length];
+  dash.getRange(3, 1, 1, 4).setValues([kpiHeaders])
+    .setFontWeight("bold").setFontSize(10).setBackground("#e2e8f0").setFontColor("#334155").setHorizontalAlignment("center");
+  const kpiValRange = dash.getRange(4, 1, 1, 4).setValues([kpiValues])
+    .setFontWeight("bold").setFontSize(13).setHorizontalAlignment("center");
+  dash.getRange(4, 1).setNumberFormat("#,##0").setFontColor("#15803d").setBackground("#f0fdf4");
+  dash.getRange(4, 2).setNumberFormat("#,##0.##").setFontColor("#b91c1c").setBackground("#fef2f2");
+  dash.getRange(4, 3).setNumberFormat("#,##0.##").setFontColor("#1d4ed8").setBackground("#eff6ff");
+  dash.getRange(4, 4).setNumberFormat("#,##0").setFontColor("#0f172a").setBackground("#f8fafc");
+  kpiValRange.setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+
+  // ── 2. 整理各工地 × 月份支出 & 點工/五金拆解統計 ──
+  const monthSiteMap = {}; // { "2026-10": { "永和國光": -64597 } }
+  const siteBreakdown = {}; // { "永和國光": { labor: 0, hardware: 0, big: 0, small: 0, total: 0 } }
+  const monthSet = new Set();
+
+  items.forEach(item => {
+    if (item.subtotal >= 0) return; // 只統計支出
+    const site = item.site || "其他";
+    const ym = (item.date && item.date.length >= 7) ? item.date.slice(0, 7) : "未知月份";
+    monthSet.add(ym);
+
+    if (!monthSiteMap[ym]) monthSiteMap[ym] = {};
+    monthSiteMap[ym][site] = (monthSiteMap[ym][site] || 0) + item.subtotal;
+
+    if (!siteBreakdown[site]) {
+      siteBreakdown[site] = { labor: 0, hardware: 0, big: 0, small: 0, total: 0 };
+    }
+    siteBreakdown[site].labor += Number(item.labor) || 0;
+    siteBreakdown[site].hardware += Number(item.hardware) || 0;
+    siteBreakdown[site].big += Number(item.big) || 0;
+    siteBreakdown[site].small += Number(item.small) || 0;
+    siteBreakdown[site].total += item.subtotal;
+  });
+
+  const sortedSites = Object.keys(siteBreakdown).sort((a, b) => siteBreakdown[a].total - siteBreakdown[b].total);
+  const sortedMonths = Array.from(monthSet).sort();
+
+  // ── 3. 區塊一：各工地 × 月份支出總表 ──
+  let curRow = 6;
+  dash.getRange(curRow, 1, 1, Math.max(sortedSites.length + 2, 4)).merge()
+    .setValue("📅 各工地月份支出總表（單位：元）")
+    .setFontWeight("bold").setFontSize(11).setFontColor("#0f172a");
+  curRow++;
+
+  if (sortedMonths.length > 0 && sortedSites.length > 0) {
+    const matrixHeader = ["月份", ...sortedSites, "當月合計"];
+    const totalCols = matrixHeader.length;
+    dash.getRange(curRow, 1, 1, totalCols).setValues([matrixHeader])
+      .setFontWeight("bold").setBackground("#1e293b").setFontColor("#ffffff").setHorizontalAlignment("center");
+    curRow++;
+
+    const startDataRow = curRow;
+    const matrixRows = [];
+    const siteColTotals = new Array(sortedSites.length).fill(0);
+    let grandTotal = 0;
+
+    sortedMonths.forEach(ym => {
+      const row = [ym];
+      let monthSum = 0;
+      sortedSites.forEach((s, idx) => {
+        const val = Math.round(((monthSiteMap[ym] && monthSiteMap[ym][s]) || 0) * 100) / 100;
+        row.push(val === 0 ? "" : val);
+        siteColTotals[idx] += val;
+        monthSum += val;
+      });
+      row.push(Math.round(monthSum * 100) / 100);
+      grandTotal += monthSum;
+      matrixRows.push(row);
+    });
+
+    const dataRange = dash.getRange(startDataRow, 1, matrixRows.length, totalCols);
+    dataRange.setValues(matrixRows);
+    dash.getRange(startDataRow, 1, matrixRows.length, 1).setHorizontalAlignment("center").setFontWeight("bold");
+    dash.getRange(startDataRow, 2, matrixRows.length, totalCols - 1).setNumberFormat("#,##0.##");
+    dash.getRange(startDataRow, totalCols, matrixRows.length, 1).setFontWeight("bold").setBackground("#f8fafc");
+    curRow += matrixRows.length;
+
+    const totalRow = ["累計總計", ...siteColTotals.map(v => Math.round(v * 100) / 100), Math.round(grandTotal * 100) / 100];
+    dash.getRange(curRow, 1, 1, totalCols).setValues([totalRow])
+      .setFontWeight("bold").setBackground("#e2e8f0").setFontColor("#0f172a");
+    dash.getRange(curRow, 1).setHorizontalAlignment("center");
+    dash.getRange(curRow, 2, 1, totalCols - 1).setNumberFormat("#,##0.##");
+    dash.getRange(startDataRow - 1, 1, matrixRows.length + 2, totalCols)
+      .setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+    curRow += 2;
+  } else {
+    dash.getRange(curRow, 1).setValue("尚無支出紀錄");
+    curRow += 2;
+  }
+
+  // ── 4. 區塊二：各工地 點工 / 五金 拆解統計 ──
+  dash.getRange(curRow, 1, 1, 7).merge()
+    .setValue("🔧 各工地「點工 / 五金」支出拆解統計")
+    .setFontWeight("bold").setFontSize(11).setFontColor("#0f172a");
+  curRow++;
+
+  if (sortedSites.length > 0) {
+    const bdHeaders = ["工地", "點工支出", "大工(天)", "小工(天)", "五金/雜支", "支出合計", "佔比"];
+    dash.getRange(curRow, 1, 1, 7).setValues([bdHeaders])
+      .setFontWeight("bold").setBackground("#334155").setFontColor("#ffffff").setHorizontalAlignment("center");
+    curRow++;
+
+    const bdStartRow = curRow;
+    const totalAbsOut = Math.abs(summary.totalOut) || 1;
+    let sumLabor = 0;
+    let sumBig = 0;
+    let sumSmall = 0;
+    let sumHardware = 0;
+    let sumTotal = 0;
+
+    const bdRows = sortedSites.map(s => {
+      const d = siteBreakdown[s];
+      const laborOut = -Math.round(d.labor * 100) / 100;
+      const hwOut = -Math.round(d.hardware * 100) / 100;
+      const totalOut = Math.round(d.total * 100) / 100;
+      const ratio = Math.abs(totalOut) / totalAbsOut;
+
+      sumLabor += laborOut;
+      sumBig += d.big;
+      sumSmall += d.small;
+      sumHardware += hwOut;
+      sumTotal += totalOut;
+
+      return [s, laborOut === 0 ? 0 : laborOut, d.big, d.small, hwOut === 0 ? 0 : hwOut, totalOut, ratio];
+    });
+
+    dash.getRange(bdStartRow, 1, bdRows.length, 7).setValues(bdRows);
+    dash.getRange(bdStartRow, 1, bdRows.length, 1).setFontWeight("bold");
+    dash.getRange(bdStartRow, 2, bdRows.length, 1).setNumberFormat("#,##0.##");
+    dash.getRange(bdStartRow, 3, bdRows.length, 2).setNumberFormat("0.#").setHorizontalAlignment("center");
+    dash.getRange(bdStartRow, 5, bdRows.length, 2).setNumberFormat("#,##0.##");
+    dash.getRange(bdStartRow, 6, bdRows.length, 1).setFontWeight("bold");
+    dash.getRange(bdStartRow, 7, bdRows.length, 1).setNumberFormat("0.0%").setHorizontalAlignment("right");
+    curRow += bdRows.length;
+
+    const bdTotalRow = ["合計", Math.round(sumLabor * 100) / 100, sumBig, sumSmall, Math.round(sumHardware * 100) / 100, Math.round(sumTotal * 100) / 100, 1];
+    dash.getRange(curRow, 1, 1, 7).setValues([bdTotalRow])
+      .setFontWeight("bold").setBackground("#e2e8f0").setFontColor("#0f172a");
+    dash.getRange(curRow, 2).setNumberFormat("#,##0.##");
+    dash.getRange(curRow, 3, 1, 2).setNumberFormat("0.#").setHorizontalAlignment("center");
+    dash.getRange(curRow, 5, 1, 2).setNumberFormat("#,##0.##");
+    dash.getRange(curRow, 7).setNumberFormat("0.0%").setHorizontalAlignment("right");
+
+    dash.getRange(bdStartRow - 1, 1, bdRows.length + 2, 7)
+      .setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+  }
+
+  // 自動調整欄寬讓報表易讀
+  for (let c = 1; c <= Math.max(sortedSites.length + 2, 7); c++) {
+    dash.autoResizeColumn(c);
+    const w = dash.getColumnWidth(c);
+    if (w < 90) dash.setColumnWidth(c, 90);
   }
 }
 
@@ -291,7 +529,20 @@ function getPettyCashData_(options) {
     }
   }
 
-  // 依日期新→舊、列號大→小排序
+  const summaryObj = {
+    totalIn: Math.round(totalIn * 100) / 100,
+    totalOut: Math.round(totalOut * 100) / 100,
+    balance: Math.round((totalIn + totalOut) * 100) / 100,
+    siteTotals: Object.keys(bySite)
+      .map(name => ({ site: name, total: Math.round(bySite[name] * 100) / 100 }))
+      .sort((a, b) => a.total - b.total),
+    byMonth: byMonth
+  };
+
+  if (opts.rebuildDashboard !== false) {
+    rebuildPettyCashDashboard_(ss, items, summaryObj);
+  }
+
   items.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return b.rowIndex - a.rowIndex;
@@ -300,26 +551,14 @@ function getPettyCashData_(options) {
   const filterSite = String(opts.site || "").trim();
   const filteredItems = filterSite ? items.filter(x => x.site === filterSite) : items;
   const limit = Number(opts.limit) > 0 ? Number(opts.limit) : 100;
-
   const vendors = Object.keys(vendorCount).sort((a, b) => vendorCount[b] - vendorCount[a]);
-
-  // 整理各工地支出排序（支出最多排前面）
-  const siteTotals = Object.keys(bySite)
-    .map(name => ({ site: name, total: Math.round(bySite[name] * 100) / 100 }))
-    .sort((a, b) => a.total - b.total);
 
   return {
     status: "success",
     sheetId: ss.getId(),
     sheetUrl: ss.getUrl(),
     sheetName: PETTY_CASH_SHEET_NAME,
-    summary: {
-      totalIn: Math.round(totalIn * 100) / 100,
-      totalOut: Math.round(totalOut * 100) / 100,
-      balance: Math.round((totalIn + totalOut) * 100) / 100,
-      siteTotals: siteTotals,
-      byMonth: byMonth
-    },
+    summary: summaryObj,
     vendors: vendors,
     items: filteredItems.slice(0, limit),
     totalCount: filteredItems.length,
@@ -341,7 +580,7 @@ function addPettyCashEntry_(data) {
     sheet.getRange(nextRow, 5, 1, 3).setNumberFormat("#,##0.##");
     SpreadsheetApp.flush();
 
-    const result = getPettyCashData_({});
+    const result = getPettyCashData_({ rebuildDashboard: true });
     result.message = "💾 已新增零用金紀錄！";
     return result;
   } finally {
@@ -369,7 +608,7 @@ function updatePettyCashEntry_(data) {
     sheet.getRange(rowIndex, 5, 1, 3).setNumberFormat("#,##0.##");
     SpreadsheetApp.flush();
 
-    const result = getPettyCashData_({});
+    const result = getPettyCashData_({ rebuildDashboard: true });
     result.message = "✏️ 已更新零用金紀錄！";
     return result;
   } finally {
@@ -394,7 +633,7 @@ function deletePettyCashEntry_(data) {
     sheet.deleteRow(rowIndex);
     SpreadsheetApp.flush();
 
-    const result = getPettyCashData_({});
+    const result = getPettyCashData_({ rebuildDashboard: true });
     result.message = "🗑️ 已刪除該筆零用金紀錄！";
     return result;
   } finally {

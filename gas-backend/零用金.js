@@ -552,11 +552,17 @@ function getPettyCashData_(options) {
   const filteredItems = filterSite ? items.filter(x => x.site === filterSite) : items;
   const limit = Number(opts.limit) > 0 ? Number(opts.limit) : 100;
   const vendors = Object.keys(vendorCount).sort((a, b) => vendorCount[b] - vendorCount[a]);
+  const baseUrl = ss.getUrl();
+  const dashSheet = ss.getSheetByName(PETTY_CASH_DASHBOARD_NAME);
+  const dashboardUrl = dashSheet ? `${baseUrl}#gid=${dashSheet.getSheetId()}` : baseUrl;
+  const detailUrl = `${baseUrl}#gid=${sheet.getSheetId()}`;
 
   return {
     status: "success",
     sheetId: ss.getId(),
-    sheetUrl: ss.getUrl(),
+    sheetUrl: baseUrl,
+    dashboardUrl: dashboardUrl,
+    detailUrl: detailUrl,
     sheetName: PETTY_CASH_SHEET_NAME,
     summary: summaryObj,
     vendors: vendors,

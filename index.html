@@ -2,8 +2,8 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B213D">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
@@ -11,398 +11,2057 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <title>施工日誌速記</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: #f1f5f9; min-height: 100vh; padding: 16px; display: flex; flex-direction: column; align-items: center; user-select: none; }
-    .container { width: 100%; max-width: 448px; background: #fff; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; gap: 6px; }
-    .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    .header h1 { font-size: 1.05rem; font-weight: 800; color: #1e293b; white-space: nowrap; }
-    .badge { font-size: 10px; padding: 2px 7px; background: #dcfce7; color: #15803d; border-radius: 9999px; font-weight: 700; white-space: nowrap; }
-    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .btn-header-pill { display: inline-flex; align-items: center; gap: 3px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
-    .btn-header-pill.primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    .btn-header-pill.active { background: #1e293b; color: #fff; border-color: #1e293b; }
-    .settings-panel { display: none; font-size: 12px; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e2e8f0; }
-    .settings-panel.open { display: block; }
-    .sub-hint-compact { font-size: 11px; color: #94a3b8; margin: -6px 0 0 6px; }
-    
-    details { font-size: 12px; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
-    summary { cursor: pointer; font-weight: 600; color: #334155; }
-    .config-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
-    .config-section { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
-    .config-section:first-child { padding-top: 0; border-top: none; }
-    .config-title { font-weight: 700; color: #1e293b; font-size: 12px; }
+    :root {
+      --color-header: #0B213D;
+      --color-primary: #0D2544;
+      --color-accent: #00E5DC;
+      --color-accent-text: #007F79;
+      --color-accent-bg: #CCF7F2;
+      --color-background: #F5F7FA;
+      --color-surface: #FFFFFF;
+      --color-text: #101C2D;
+      --color-text-secondary: #64748B;
+      --color-border: #94A3B8;
+      --color-divider: #E2E8F0;
+      --color-income: #15803D;
+      --color-expense: #C24141;
+      --color-danger: #DC2626;
+      --radius-input: 8px;
+      --radius-button: 10px;
+      --radius-card: 12px;
+      --spacing-xs: 4px;
+      --spacing-sm: 8px;
+      --spacing-md: 12px;
+      --spacing-lg: 16px;
+      --spacing-xl: 24px;
+      --height-input: 46px;
+      --height-button: 50px;
+    }
 
-    input[type="text"], input[type="date"], textarea, select { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; font-size: 13px; color: #1e293b; background: #fff; outline: none; }
-    input:focus, textarea:focus, select:focus { border-color: #2563eb; }
-    .btn-secondary { background: #334155; color: #fff; padding: 7px; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; font-size: 12px; }
-    .btn-add-site { background: #2563eb; color: #fff; padding: 7px; border-radius: 6px; font-weight: 600; border: none; cursor: pointer; font-size: 12px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    /* 已儲存工地清單 */
-    .site-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-    .site-item { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #e2e8f0; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
-    .site-item-info { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-    .site-item-name { font-weight: 700; color: #0f172a; }
-    .site-item-sub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .site-item-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: 8px; }
-    .btn-open-site { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 700; text-decoration: none; }
-    .btn-remove-site { background: #fee2e2; color: #dc2626; border: none; border-radius: 4px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    html, body {
+      background-color: var(--color-background);
+      color: var(--color-text);
+      min-height: 100dvh;
+      font-size: 16px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
 
-    /* 案件檔案快捷列 */
-    .quick-files-bar { display: flex; gap: 8px; }
-    .btn-files-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
-    .btn-files-main:active { background: #dbeafe; }
-    .btn-drive-direct { display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
-    .btn-drive-direct:active { background: #e2e8f0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
-    /* 案件檔案總覽彈窗 */
-    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: flex-end; justify-content: center; z-index: 1000; padding: 12px; }
-    .modal-overlay.open { display: flex; }
-    @media (min-width: 520px) { .modal-overlay { align-items: center; } }
-    .modal-sheet { width: 100%; max-width: 448px; max-height: 85vh; background: #fff; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #e2e8f0; gap: 8px; }
-    .modal-title-wrap { display: flex; flex-direction: column; gap: 2px; }
-    .modal-title-wrap h2 { font-size: 15px; font-weight: 700; color: #0f172a; }
-    .modal-sync-meta { font-size: 11px; color: #64748b; }
-    .modal-header-actions { display: flex; align-items: center; gap: 6px; }
-    .btn-icon { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-icon:disabled { opacity: 0.5; cursor: not-allowed; }
-    .modal-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-    .drive-folder-links { display: flex; gap: 8px; flex-wrap: wrap; }
-    .drive-folder-link { flex: 1; min-width: 140px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
-    .drive-folder-link.primary { background: #1e293b; color: #fff; border-color: #1e293b; }
-    .btn-sync-master { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-sync-master:disabled { opacity: 0.6; cursor: not-allowed; }
-    .files-notice { font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; background: #fffbeb; color: #92400e; border: 1px solid #fde68a; display: none; }
-    .files-notice.show { display: block; }
-    .files-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
-    .files-tab { border: none; background: transparent; color: #475569; font-size: 12px; font-weight: 700; padding: 7px 4px; border-radius: 7px; cursor: pointer; }
-    .files-tab.active { background: #fff; color: #1d4ed8; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .files-list { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
-    .file-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
-    .file-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .file-card-name { font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-all; }
-    .file-card-meta { font-size: 11px; color: #64748b; }
-    .file-badge-synced { font-size: 10px; padding: 2px 6px; border-radius: 9999px; background: #dcfce7; color: #15803d; font-weight: 700; white-space: nowrap; }
-    .file-card-actions { display: flex; gap: 6px; }
-    .btn-file-open { flex: 1; text-align: center; background: #2563eb; color: #fff; border: none; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; text-decoration: none; }
-    .btn-file-use { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .btn-file-use.added { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    .btn-file-headers { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .btn-new-site-modal { background: #2563eb; color: #fff; border: 1px solid #2563eb; border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .headers-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .header-slot { display: flex; flex-direction: column; gap: 3px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; }
-    .header-slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b; font-weight: 700; }
-    .header-slot-warn { color: #d97706; font-weight: 700; }
-    .header-slot input { padding: 5px 6px; font-size: 12px; font-weight: 700; text-align: center; }
-    .quick-trade-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .quick-trade-chip { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 9999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .files-empty { text-align: center; color: #94a3b8; font-size: 12px; padding: 28px 12px; }
+    .icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
 
-    .mic-section { display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
-    .mic-btn { width: 92px; height: 92px; border-radius: 50%; background: #2563eb; color: #fff; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 15px -3px rgba(37,99,235,0.35); cursor: pointer; transition: all 0.2s ease; }
-    .mic-btn:active { transform: scale(0.95); }
-    .mic-btn.recording { background-color: #ef4444; animation: pulse 1.5s infinite; box-shadow: 0 10px 15px -3px rgba(239,68,68,0.4); }
-    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.85; } }
-    .mic-btn svg { width: 38px; height: 38px; fill: currentColor; }
-    .mic-btn span { font-size: 12px; margin-top: 4px; }
-    .sub-hint { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+    .icon-lg {
+      width: 22px;
+      height: 22px;
+    }
 
-    .label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .label-row label { font-size: 12px; font-weight: 600; color: #475569; }
-    .link-btn { font-size: 12px; color: #2563eb; background: none; border: none; text-decoration: underline; cursor: pointer; }
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      background: var(--color-surface);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 24px rgba(11, 33, 61, 0.08);
+    }
 
-    .preview-card { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .card-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .card-title-row strong { font-size: 12px; color: #1e3a8a; white-space: nowrap; }
-    .site-select { width: auto; max-width: 170px; padding: 3px 8px; font-size: 12px; font-weight: 700; background: #bfdbfe; color: #1e40af; border: 1px solid #93c5fd; border-radius: 6px; }
+    /* ── 頂部深藍導覽區 ── */
+    .top-header {
+      background-color: var(--color-header);
+      color: #FFFFFF;
+      padding-top: env(safe-area-inset-top);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
 
-    .date-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; background: #fff; padding: 6px 10px; border-radius: 8px; border: 1px solid #dbeafe; }
-    .date-row span { font-weight: 600; color: #334155; }
-    .date-row input[type="date"] { width: auto; padding: 2px 6px; font-size: 12px; }
+    .top-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--spacing-sm) var(--spacing-md) 0 var(--spacing-lg);
+      min-height: 52px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
 
-    /* 當日已有雲端紀錄預覽 */
-    .existing-log-box { background: #fff; border: 1px solid #dbeafe; border-radius: 8px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; transition: background 0.15s, border-color 0.15s; }
-    .existing-log-box.has-data { background: #fefce8; border-color: #fde047; }
-    .existing-log-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .existing-log-title { font-weight: 700; color: #334155; font-size: 11px; }
-    .existing-log-box.has-data .existing-log-title { color: #854d0e; }
-    .btn-refresh-day { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .btn-refresh-day:disabled { opacity: 0.5; cursor: not-allowed; }
-    .existing-log-body { color: #64748b; line-height: 1.45; word-break: break-word; }
-    .existing-log-box.has-data .existing-log-body { color: #422006; }
-    .existing-log-body strong { color: #0f172a; }
-    .existing-log-box.has-data .existing-log-body strong { color: #713f12; }
+    .app-tabs {
+      display: flex;
+      align-items: stretch;
+      gap: var(--spacing-lg);
+    }
 
-    .mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #dbeafe; padding: 4px; border-radius: 8px; }
-    .mode-btn { padding: 6px 4px; font-size: 12px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; background: transparent; color: #1e40af; transition: all 0.15s; }
-    .mode-btn.active-append { background: #16a34a; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
-    .mode-btn.active-overwrite { background: #ea580c; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+    .app-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 20px;
+      font-weight: 700;
+      padding: var(--spacing-sm) var(--spacing-xs) 10px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
 
-    .details-list { font-size: 12px; color: #475569; display: flex; flex-direction: column; gap: 4px; }
-    .details-list div span { color: #0f172a; font-weight: 600; }
+    .app-tab.active {
+      color: #FFFFFF;
+      border-bottom-color: var(--color-accent);
+    }
 
-    .action-row { display: flex; gap: 8px; }
-    .btn-submit { flex: 1; background: #1e293b; color: #fff; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: background 0.2s; }
-    .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
-    .btn-delete { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      position: relative;
+    }
 
-    /* 主分頁切換（施工日誌 / 零用金） */
-    .app-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 12px; border: 1px solid #e2e8f0; }
-    .app-tab { border: none; background: transparent; color: #475569; font-size: 13px; font-weight: 700; padding: 9px 6px; border-radius: 9px; cursor: pointer; transition: all 0.15s; }
-    .app-tab.active { background: #2563eb; color: #fff; box-shadow: 0 2px 6px rgba(37,99,235,0.28); }
-    .view-panel { display: flex; flex-direction: column; gap: 14px; }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 14px;
+      font-weight: 400;
+      padding: 0 var(--spacing-sm);
+      min-height: 44px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
 
-    /* 零用金看板與表單 */
-    .pc-summary-card { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: #fff; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 14px -3px rgba(15,23,42,0.25); }
-    .pc-summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .pc-balance-label { font-size: 11px; color: #cbd5e1; font-weight: 600; }
-    .pc-balance-val { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; }
-    .pc-summary-actions { display: flex; gap: 6px; }
-    .pc-mini-btn { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none; }
-    .pc-stats-row { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #e2e8f0; }
-    .pc-stat-in { color: #4ade80; font-weight: 700; }
-    .pc-stat-out { color: #fca5a5; font-weight: 700; }
-    .pc-site-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-    .pc-site-chips::-webkit-scrollbar { display: none; }
-    .pc-site-chip { flex-shrink: 0; font-size: 11px; background: rgba(255,255,255,0.12); color: #f1f5f9; padding: 3px 9px; border-radius: 9999px; white-space: nowrap; }
+    .sync-pill .icon {
+      color: var(--color-accent);
+      width: 18px;
+      height: 18px;
+    }
 
-    .pc-form-card { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .pc-top-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-    .pc-top-row select { font-weight: 700; color: #1e40af; background: #fff; border-color: #93c5fd; }
-    .pc-top-row input[type="date"] { width: auto; background: #fff; border-color: #93c5fd; }
-    .pc-type-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #dbeafe; padding: 4px; border-radius: 9px; }
-    .pc-type-tab { border: none; background: transparent; color: #1e40af; font-size: 12px; font-weight: 700; padding: 7px 4px; border-radius: 7px; cursor: pointer; transition: all 0.15s; }
-    .pc-type-tab.active { background: #2563eb; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.16); }
+    .sync-pill.recording .icon {
+      color: #F87171;
+      animation: pulse 1.2s infinite;
+    }
 
-    .pc-voice-bar { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 5px 10px 5px 6px; }
-    .pc-mic-btn { width: 32px; height: 32px; border-radius: 50%; background: #2563eb; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
-    .pc-mic-btn.recording { background: #ef4444; animation: pulse 1.5s infinite; }
-    .pc-mic-btn svg { width: 17px; height: 17px; fill: currentColor; }
-    .pc-voice-input { border: none !important; padding: 4px 2px !important; font-size: 12px !important; background: transparent !important; flex: 1; }
-    .pc-voice-parse-btn { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 9999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-more {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      color: #FFFFFF;
+      border-radius: var(--radius-input);
+      cursor: pointer;
+    }
 
-    .pc-field { display: flex; flex-direction: column; gap: 4px; }
-    .pc-field label { font-size: 11px; font-weight: 700; color: #475569; }
-    .pc-field-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; }
-    .pc-vendor-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
-    .pc-vendor-chip { background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; }
-    .pc-vendor-chip.selected { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .btn-more:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
 
-    .pc-labor-box { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: #fff; border: 1px solid #dbeafe; border-radius: 10px; padding: 8px; }
-    .pc-labor-calc { font-size: 12px; font-weight: 700; color: #1e40af; text-align: right; }
-    .pc-edit-banner { display: none; justify-content: space-between; align-items: center; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
-    .pc-edit-banner.show { display: flex; }
-    .pc-edit-cancel { background: #fff; color: #92400e; border: 1px solid #fcd34d; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    /* 右上角更多選單 */
+    .more-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      width: 220px;
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-card);
+      box-shadow: 0 12px 28px rgba(11, 33, 61, 0.22);
+      padding: var(--spacing-xs);
+      display: none;
+      flex-direction: column;
+      z-index: 60;
+    }
 
-    .pc-list-section { display: flex; flex-direction: column; gap: 8px; }
-    .pc-list-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .pc-list-header h3 { font-size: 14px; font-weight: 700; color: #1e293b; }
-    .pc-list-header select { width: auto; max-width: 150px; padding: 4px 8px; font-size: 12px; }
-    .pc-tx-list { display: flex; flex-direction: column; gap: 8px; }
-    .pc-tx-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .pc-tx-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-    .pc-tx-meta { font-size: 11px; color: #64748b; }
-    .pc-tx-title { font-size: 13px; font-weight: 700; color: #0f172a; word-break: break-word; }
-    .pc-tx-note { font-size: 11px; color: #64748b; }
-    .pc-tx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
-    .pc-tx-amount { font-size: 14px; font-weight: 800; }
-    .pc-tx-amount.out { color: #dc2626; }
-    .pc-tx-amount.in { color: #16a34a; }
-    .pc-tx-actions { display: flex; gap: 6px; }
-    .pc-tx-btn { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
-    .pc-tx-btn.del { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
+    .more-menu.open {
+      display: flex;
+    }
+
+    .more-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-input);
+      color: var(--color-text);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .more-menu-item:hover,
+    .more-menu-item:active {
+      background: var(--color-background);
+    }
+
+    .more-menu-item .icon {
+      color: var(--color-primary);
+    }
+
+    /* ── 深藍子列：工地與日期並排 + 摘要列 ── */
+    .navy-subheader {
+      background-color: var(--color-header);
+      color: #FFFFFF;
+      padding: var(--spacing-md) var(--spacing-lg) var(--spacing-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+
+    .site-date-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--spacing-sm);
+    }
+
+    .navy-select-wrap,
+    .navy-date-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--color-surface);
+      border-radius: var(--radius-input);
+      height: var(--height-input);
+      padding: 0 10px;
+      gap: 6px;
+    }
+
+    .navy-select-wrap .icon,
+    .navy-date-wrap .icon {
+      color: var(--color-primary);
+      width: 18px;
+      height: 18px;
+    }
+
+    .navy-select-wrap select,
+    .navy-date-wrap input[type="date"] {
+      border: none;
+      background: transparent;
+      color: var(--color-text);
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      height: auto;
+      line-height: 1.25;
+      padding: 6px 0;
+      outline: none;
+      min-width: 0;
+      box-shadow: none;
+    }
+
+    .navy-select-wrap select:disabled {
+      color: var(--color-text-secondary);
+      opacity: 0.7;
+    }
+
+    /* 施工日誌：當日既有紀錄摘要列 */
+    .daily-existing-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+      min-height: 32px;
+      font-size: 14px;
+    }
+
+    .daily-existing-summary {
+      color: rgba(255, 255, 255, 0.92);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-navy-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: transparent;
+      border: none;
+      color: var(--color-accent);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 4px;
+      min-height: 44px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 零用金：目前結餘與總存入/總支出 */
+    .pc-navy-balance-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+    }
+
+    .pc-balance-inline {
+      display: flex;
+      align-items: baseline;
+      gap: var(--spacing-sm);
+      flex-wrap: wrap;
+    }
+
+    .pc-balance-label {
+      font-size: 16px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .pc-balance-val {
+      font-size: 24px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.3px;
+    }
+
+    .pc-stats-row {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-md);
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding-top: var(--spacing-sm);
+    }
+
+    .pc-stat-in {
+      color: #4ADE80;
+      font-weight: 700;
+    }
+
+    .pc-stat-out {
+      color: #FCA5A5;
+      font-weight: 700;
+    }
+
+    /* ── 系統設定展開區 ── */
+    .settings-panel {
+      display: none;
+      background: var(--color-background);
+      padding: var(--spacing-lg);
+      border-bottom: 1px solid var(--color-divider);
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+
+    .settings-panel.open {
+      display: flex;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .settings-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .config-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    .config-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .site-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    .site-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--color-surface);
+      border: 1px solid var(--color-divider);
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-radius: var(--radius-input);
+      gap: var(--spacing-sm);
+    }
+
+    .site-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .site-item-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .site-item-sub {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .site-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-open-site {
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .btn-remove-site {
+      background: #FEE2E2;
+      color: var(--color-danger);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ── 主內容區 ── */
+    .main-content {
+      flex: 1;
+      background: var(--color-surface);
+      padding: var(--spacing-lg);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-lg);
+    }
+
+    .view-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-lg);
+    }
+
+    /* 通用表單元素 */
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      height: var(--height-input);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      padding: 0 12px;
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--color-text);
+      background: var(--color-surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 2px rgba(0, 229, 220, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--color-primary);
+      color: #FFFFFF;
+      min-height: 44px;
+      padding: 0 var(--spacing-md);
+      border-radius: var(--radius-button);
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ── 當日雲端已有紀錄展開區 ── */
+    .existing-log-box {
+      display: none;
+      background: var(--color-background);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-card);
+      padding: var(--spacing-md);
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    .existing-log-box.open {
+      display: flex;
+    }
+
+    .existing-log-box.has-data {
+      background: #F0FDFA;
+      border-color: var(--color-accent);
+    }
+
+    .existing-log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .existing-log-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .btn-refresh-day {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--color-surface);
+      color: var(--color-primary);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      padding: 6px 10px;
+      min-height: 36px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .existing-log-body {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .existing-log-body strong {
+      color: var(--color-text);
+    }
+
+    /* ── 語音／文字速記列（左側小型麥克風整合至輸入框） ── */
+    .voice-bar {
+      display: flex;
+      align-items: center;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      min-height: 50px;
+      padding: 3px 6px 3px 4px;
+      gap: var(--spacing-xs);
+    }
+
+    .voice-bar:focus-within {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 2px rgba(0, 229, 220, 0.25);
+    }
+
+    .voice-mic-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-input);
+      background: transparent;
+      color: var(--color-primary);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .voice-mic-btn:active {
+      background: var(--color-background);
+    }
+
+    .voice-mic-btn.recording {
+      background: #FEE2E2;
+      color: var(--color-danger);
+      animation: pulse 1.3s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .voice-input {
+      border: none !important;
+      box-shadow: none !important;
+      height: 42px !important;
+      padding: 0 4px !important;
+      font-size: 16px !important;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .voice-parse-btn {
+      background: var(--color-surface);
+      color: var(--color-primary);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      padding: 0 12px;
+      min-height: 38px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .voice-parse-btn:active {
+      background: var(--color-background);
+    }
+
+    /* ── 施工日誌：可編輯解析結果 ── */
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--color-background);
+      color: var(--color-text-secondary);
+    }
+
+    .status-chip.ready {
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .field-label {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .field-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* 工種與出工人數區塊 */
+    .workers-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      border-top: 1px solid var(--color-divider);
+      border-bottom: 1px solid var(--color-divider);
+      padding: var(--spacing-md) 0;
+    }
+
+    .workers-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+    }
+
+    .workers-summary-badge {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-accent-text);
+      background: var(--color-accent-bg);
+      padding: 3px 10px;
+      border-radius: 9999px;
+    }
+
+    .btn-text-toggle {
+      background: transparent;
+      border: none;
+      color: var(--color-accent-text);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    .workers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--spacing-sm);
+    }
+
+    .worker-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-xs);
+      background: var(--color-background);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      padding: 4px 6px 4px 8px;
+      min-height: var(--height-input);
+      min-width: 0;
+    }
+
+    .worker-item.active {
+      background: #F0FDFA;
+      border-color: var(--color-accent);
+    }
+
+    .worker-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text);
+      white-space: nowrap;
+    }
+
+    .worker-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .worker-step-btn {
+      width: 28px;
+      height: 34px;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--color-surface);
+      color: var(--color-primary);
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .worker-step-btn:active {
+      background: var(--color-accent-bg);
+    }
+
+    .worker-count-input {
+      width: 38px !important;
+      height: 34px !important;
+      text-align: center;
+      font-size: 15px !important;
+      font-weight: 600 !important;
+      padding: 0 2px !important;
+      background: var(--color-surface) !important;
+    }
+
+    .custom-workers-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .custom-worker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border-radius: 9999px;
+      padding: 4px 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* 清除輸入 & 刪除操作列（與底部儲存拉開距離） */
+    .utility-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-md);
+      padding-top: var(--spacing-xs);
+    }
+
+    .btn-clear-input {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--color-text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    .btn-clear-input:active {
+      color: var(--color-text);
+    }
+
+    .btn-danger-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FEF2F2;
+      color: var(--color-danger);
+      border: 1px solid #FECACA;
+      border-radius: var(--radius-input);
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 追加紀錄／覆蓋當日（Radio 樣式） */
+    .mode-radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-xs);
+      padding-top: var(--spacing-xs);
+    }
+
+    .mode-radio-row {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xl);
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      min-height: 44px;
+      background: transparent;
+      border: none;
+      color: var(--color-text);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .radio-circle {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--color-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s;
+    }
+
+    .radio-circle::after {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--color-accent-text);
+      transform: scale(0);
+      transition: transform 0.15s;
+    }
+
+    .radio-option.active .radio-circle {
+      border-color: var(--color-accent-text);
+    }
+
+    .radio-option.active .radio-circle::after {
+      transform: scale(1);
+    }
+
+    .radio-option.active.danger-mode .radio-circle {
+      border-color: var(--color-danger);
+    }
+
+    .radio-option.active.danger-mode .radio-circle::after {
+      background: var(--color-danger);
+    }
+
+    .helper-text {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .helper-text.warn {
+      color: var(--color-danger);
+      font-weight: 600;
+    }
+
+    /* ── 零用金：可收合各工地支出 ── */
+    .collapsible-card {
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-card);
+      background: var(--color-surface);
+      overflow: hidden;
+    }
+
+    .collapsible-trigger {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px var(--spacing-md);
+      background: var(--color-surface);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      color: var(--color-text);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .collapsible-trigger .chevron {
+      color: var(--color-text-secondary);
+      transition: transform 0.2s;
+    }
+
+    .collapsible-card.open .collapsible-trigger .chevron {
+      transform: rotate(180deg);
+    }
+
+    .collapsible-body {
+      display: none;
+      padding: 0 var(--spacing-md) var(--spacing-md);
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      border-top: 1px solid var(--color-divider);
+    }
+
+    .collapsible-card.open .collapsible-body {
+      display: flex;
+    }
+
+    .pc-site-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pc-site-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--color-divider);
+      font-size: 15px;
+      cursor: pointer;
+      background: transparent;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      width: 100%;
+      text-align: left;
+      color: var(--color-text);
+    }
+
+    .pc-site-row:last-child {
+      border-bottom: none;
+    }
+
+    .pc-site-row-left {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm);
+      font-weight: 600;
+    }
+
+    .pc-site-row-left .icon {
+      color: var(--color-primary);
+      width: 18px;
+      height: 18px;
+    }
+
+    .pc-site-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .btn-view-all-sites {
+      width: 100%;
+      min-height: 40px;
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border: none;
+      border-radius: var(--radius-input);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 零用金類別單選列 */
+    .pc-type-radios {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+    }
+
+    /* 金額放大欄位 */
+    .amount-input-lg {
+      font-size: 24px !important;
+      font-weight: 700 !important;
+      height: 52px !important;
+      color: var(--color-text) !important;
+    }
+
+    /* 常用商號 chips */
+    .pc-vendor-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-sm);
+      align-items: center;
+    }
+
+    .pc-vendor-chip {
+      background: var(--color-surface);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: 9999px;
+      padding: 6px 14px;
+      min-height: 36px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pc-vendor-chip.selected {
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border-color: var(--color-accent-text);
+    }
+
+    .pc-vendor-more {
+      background: var(--color-background);
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-divider);
+      border-radius: 9999px;
+      padding: 6px 12px;
+      min-height: 36px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 點工計算區 */
+    .pc-labor-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--spacing-sm);
+      background: var(--color-background);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      padding: var(--spacing-md);
+    }
+
+    .pc-labor-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pc-labor-field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .pc-labor-calc {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-primary);
+      text-align: right;
+    }
+
+    .pc-edit-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      border-radius: var(--radius-input);
+      padding: var(--spacing-sm) var(--spacing-md);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .pc-edit-banner.show {
+      display: flex;
+    }
+
+    .pc-edit-cancel {
+      background: var(--color-surface);
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 近期明細 */
+    .pc-list-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      border-top: 1px solid var(--color-divider);
+      padding-top: var(--spacing-lg);
+    }
+
+    .pc-list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--spacing-sm);
+    }
+
+    .pc-list-header h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .pc-list-count {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+      font-weight: 400;
+    }
+
+    .pc-filter-select {
+      width: auto !important;
+      max-width: 150px;
+      height: 40px !important;
+      line-height: 1.25;
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      padding: 6px 8px !important;
+    }
+
+    .pc-tx-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pc-tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md) 0;
+      border-bottom: 1px solid var(--color-divider);
+    }
+
+    .pc-tx-item:last-child {
+      border-bottom: none;
+    }
+
+    .pc-tx-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .pc-tx-top-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .pc-tx-badge {
+      display: inline-block;
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+    }
+
+    .pc-tx-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--color-text);
+      word-break: break-word;
+    }
+
+    .pc-tx-note {
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .pc-tx-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pc-tx-amount {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .pc-tx-amount.out {
+      color: var(--color-expense);
+    }
+
+    .pc-tx-amount.in {
+      color: var(--color-income);
+    }
+
+    .pc-tx-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pc-tx-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-background);
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      cursor: pointer;
+    }
+
+    .pc-tx-btn.del {
+      color: var(--color-danger);
+      background: #FEF2F2;
+      border-color: #FECACA;
+    }
+
+    /* ── 底部固定儲存列 ── */
+    .sticky-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--color-divider);
+      padding: var(--spacing-md) var(--spacing-lg) calc(var(--spacing-md) + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+
+    body.keyboard-open .sticky-bottom-bar {
+      position: static;
+      transform: none;
+    }
+
+    body.keyboard-open .main-content {
+      padding-bottom: var(--spacing-lg);
+    }
+
+    .btn-submit {
+      width: 100%;
+      height: var(--height-button);
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border-radius: var(--radius-button);
+      font-size: 18px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn-submit.overwrite {
+      background: var(--color-danger);
+    }
+
+    .btn-submit:disabled {
+      background: var(--color-border);
+      cursor: not-allowed;
+    }
+
+    /* ── 彈窗樣式 ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 33, 61, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 1000;
+      padding: var(--spacing-md);
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    @media (min-width: 520px) {
+      .modal-overlay {
+        align-items: center;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 85dvh;
+      background: var(--color-surface);
+      border-radius: var(--radius-card);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px var(--spacing-lg);
+      border-bottom: 1px solid var(--color-divider);
+      gap: var(--spacing-sm);
+    }
+
+    .modal-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .modal-title-wrap h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .modal-sync-meta {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+
+    .modal-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: var(--color-background);
+      color: var(--color-text);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      min-height: 40px;
+      min-width: 40px;
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-new-site-modal {
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-input);
+      min-height: 40px;
+      padding: 0 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: var(--spacing-md) var(--spacing-lg) var(--spacing-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-md);
+      overflow-y: auto;
+    }
+
+    .drive-folder-links {
+      display: flex;
+      gap: var(--spacing-sm);
+      flex-wrap: wrap;
+    }
+
+    .drive-folder-link {
+      flex: 1;
+      min-width: 140px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--color-background);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      min-height: 42px;
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .drive-folder-link.primary {
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border-color: var(--color-primary);
+    }
+
+    .btn-sync-master {
+      width: 100%;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-button);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .files-notice {
+      font-size: 14px;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: var(--radius-input);
+      background: #FFFBEB;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      display: none;
+    }
+
+    .files-notice.show {
+      display: block;
+    }
+
+    .files-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--color-background);
+      padding: 4px;
+      border-radius: var(--radius-input);
+    }
+
+    .files-tab {
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 38px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .files-tab.active {
+      background: var(--color-surface);
+      color: var(--color-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .files-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      min-height: 120px;
+    }
+
+    .file-card {
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      padding: var(--spacing-md);
+      background: var(--color-surface);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    .file-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--spacing-sm);
+    }
+
+    .file-card-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--color-text);
+      word-break: break-all;
+    }
+
+    .file-card-meta {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+
+    .file-badge-synced {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .file-card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-file-open {
+      flex: 1;
+      text-align: center;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-input);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .btn-file-use,
+    .btn-file-headers {
+      background: var(--color-background);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-input);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-file-use.added {
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border-color: var(--color-accent-text);
+    }
+
+    .headers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--spacing-sm);
+    }
+
+    .header-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: var(--color-background);
+      border: 1px solid var(--color-divider);
+      border-radius: var(--radius-input);
+      padding: 6px;
+    }
+
+    .header-slot-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      font-weight: 600;
+    }
+
+    .header-slot-warn {
+      color: #B45309;
+    }
+
+    .header-slot input {
+      height: 36px;
+      padding: 0 6px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .quick-trade-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-trade-chip {
+      background: var(--color-accent-bg);
+      color: var(--color-accent-text);
+      border: none;
+      border-radius: 9999px;
+      padding: 5px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pc-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pc-field label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+
+    .pc-field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--spacing-sm);
+    }
+
+    .files-empty {
+      text-align: center;
+      color: var(--color-text-secondary);
+      font-size: 14px;
+      padding: 24px 12px;
+    }
+
+    @media (max-width: 380px) {
+      .navy-subheader {
+        padding: var(--spacing-md);
+      }
+      .main-content {
+        padding: var(--spacing-md);
+        padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      }
+      .sticky-bottom-bar {
+        padding: var(--spacing-md) var(--spacing-md) calc(var(--spacing-md) + env(safe-area-inset-bottom));
+      }
+      .field-row {
+        grid-template-columns: 76px 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="header-left">
-        <h1>🏗️ 施工日誌</h1>
-        <span id="statusTag" class="badge">極速</span>
-      </div>
-      <div class="header-actions">
-        <button type="button" onclick="openFilesModal()" class="btn-header-pill primary">📂 檔案</button>
-        <a id="quickDriveLink" href="https://drive.google.com/drive/folders/1Ol5Jo8ZKCsEQUZsAGAxAYxx_jq2H4fyD" target="_blank" rel="noopener noreferrer" class="btn-header-pill">☁️ 雲端</a>
-        <button id="btnSettingsToggle" type="button" onclick="toggleSettingsPanel()" class="btn-header-pill">⚙️ 設定</button>
-      </div>
-    </div>
-
-    <!-- 系統設定與工地管理展開區 -->
-    <div id="settingsPanel" class="settings-panel">
-      <div class="config-body" style="margin-top:0;">
-        <!-- 區塊 1：GAS 網址 -->
-        <div class="config-section">
-          <div class="config-title">1. Google Apps Script 後端網址</div>
-          <input id="gasUrl" type="text" placeholder="貼上 Apps Script exec 網址">
-          <button onclick="saveConfig()" class="btn-secondary">儲存後端網址</button>
+  <div class="app-shell">
+    <!-- 頂部深藍導覽列 -->
+    <header class="top-header">
+      <div class="top-nav-row">
+        <div class="app-tabs" role="tablist">
+          <button id="appTabDaily" type="button" role="tab" aria-selected="true" class="app-tab active" onclick="switchAppTab('daily')">施工日誌</button>
+          <button id="appTabPetty" type="button" role="tab" aria-selected="false" class="app-tab" onclick="switchAppTab('petty')">零用金</button>
         </div>
 
-        <!-- 區塊 2：已建立工地清單 -->
-        <div class="config-section">
-          <div class="config-title">2. 目前已設定的工地清單</div>
-          <div id="siteListContainer" class="site-list"></div>
-        </div>
-      </div>
-    </div>
+        <div class="header-right">
+          <button id="syncStatusBtn" type="button" class="sync-pill" onclick="manualSyncCurrentTab()" title="點擊立即同步">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span id="statusTag">已同步</span>
+          </button>
+          <button id="btnMoreMenu" type="button" class="btn-more" aria-label="更多功能" aria-expanded="false" onclick="toggleMoreMenu(event)">
+            <svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>
+          </button>
 
-    <!-- 頂部模式切換 -->
-    <div class="app-tabs">
-      <button id="appTabDaily" type="button" class="app-tab active" onclick="switchAppTab('daily')">📋 施工日誌</button>
-      <button id="appTabPetty" type="button" class="app-tab" onclick="switchAppTab('petty')">💰 零用金</button>
-    </div>
-
-    <div id="dailyLogView" class="view-panel">
-    <!-- 單行語音/文字速記條 -->
-    <div class="pc-voice-bar">
-      <button id="micBtn" type="button" onclick="handleBtnClick()" class="pc-mic-btn" title="點擊語音速記">
-        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-      </button>
-      <input id="voiceText" type="text" class="pc-voice-input" placeholder="語音/輸入速記（例：永和國光木工2人釘天花板）">
-      <button type="button" onclick="reParseManual()" class="pc-voice-parse-btn">解析</button>
-    </div>
-    <p id="subHint" class="sub-hint-compact">說「修正」自動覆蓋，否則預設累加</p>
-
-    <!-- 解析結果卡片 -->
-    <div class="preview-card">
-      <div class="card-title-row">
-        <strong>⚡ 解析結果</strong>
-        <!-- 可直接切換的案名下拉選單 -->
-        <select id="siteSelect" class="site-select" onchange="onSiteSelectChange()"></select>
-      </div>
-
-      <div class="date-row">
-        <span>📅 記錄日期：</span>
-        <input id="logDate" type="date" onchange="onDateChange()">
-      </div>
-
-      <div id="existingLogBox" class="existing-log-box">
-        <div class="existing-log-header">
-          <span class="existing-log-title">📋 當日雲端已有紀錄</span>
-          <button id="btnRefreshDay" type="button" class="btn-refresh-day" onclick="fetchCurrentDayLog(true)">👀 查當日</button>
-        </div>
-        <div id="existingLogBody" class="existing-log-body">讀取中...</div>
-      </div>
-
-      <div class="mode-group">
-        <button id="btnModeAppend" type="button" onclick="setWriteMode('append')" class="mode-btn active-append">➕ 累加至當日 (保留舊資料)</button>
-        <button id="btnModeOverwrite" type="button" onclick="setWriteMode('overwrite')" class="mode-btn">✏️ 覆蓋修正 (取代當日)</button>
-      </div>
-
-      <div class="details-list">
-        <div>• 施作工項：<span id="parsedTask">-</span></div>
-        <div>• 出工人數：<span id="parsedWorkers">-</span></div>
-        <div>• 備註資訊：<span id="parsedNotes">-</span></div>
-      </div>
-    </div>
-
-    <div class="action-row">
-      <button id="sendBtn" onclick="sendToCloud()" class="btn-submit">➕ 累加儲存至雲端</button>
-      <button id="delBtn" onclick="deleteDayLog()" class="btn-delete" title="清空該日期所有紀錄">🗑️ 清空</button>
-    </div>
-    </div><!-- /dailyLogView -->
-
-    <!-- 💰 零用金分頁 -->
-    <div id="pettyCashView" class="view-panel" style="display:none;">
-      <div class="pc-summary-card">
-        <div class="pc-summary-top">
-          <div>
-            <div class="pc-balance-label">目前結餘</div>
-            <div id="pcBalanceVal" class="pc-balance-val">$--</div>
-          </div>
-          <div class="pc-summary-actions">
-            <button type="button" class="pc-mini-btn" onclick="fetchPettyCash(true)">🔄 同步</button>
-            <a id="pcSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="pc-mini-btn" style="display:none;">📊 開啟總表 ↗</a>
+          <div id="moreMenuDropdown" class="more-menu" role="menu">
+            <button type="button" class="more-menu-item" onclick="closeMoreMenu(); openFilesModal();">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>案件檔案總覽</span>
+            </button>
+            <a id="quickDriveLink" href="https://drive.google.com/drive/folders/1Ol5Jo8ZKCsEQUZsAGAxAYxx_jq2H4fyD" target="_blank" rel="noopener noreferrer" class="more-menu-item" onclick="closeMoreMenu()">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              <span>雲端硬碟資料夾</span>
+            </a>
+            <button id="btnSettingsToggle" type="button" class="more-menu-item" onclick="closeMoreMenu(); toggleSettingsPanel();">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>系統與工地設定</span>
+            </button>
+            <button type="button" class="more-menu-item" onclick="closeMoreMenu(); manualSyncCurrentTab();">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>立即同步雲端</span>
+            </button>
           </div>
         </div>
+      </div>
+
+      <!-- 施工日誌深藍子列 -->
+      <div id="dailyNavySubheader" class="navy-subheader">
+        <div class="site-date-grid">
+          <div class="navy-select-wrap">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><path d="M14 6a6 6 0 0 1 6 6v3"/></svg>
+            <select id="siteSelect" aria-label="選擇工地" onchange="onSiteSelectChange()"></select>
+          </div>
+          <div class="navy-date-wrap">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <input id="logDate" type="date" aria-label="記錄日期" onchange="onDateChange()">
+          </div>
+        </div>
+
+        <div class="daily-existing-bar">
+          <div id="existingLogSummary" class="daily-existing-summary">當日已記錄：讀取中...</div>
+          <button id="btnToggleExistingDetail" type="button" class="btn-navy-link" onclick="toggleExistingDetail()">
+            <span>查看</span>
+            <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 零用金深藍子列 -->
+      <div id="pettyNavySubheader" class="navy-subheader" style="display:none;">
+        <div class="site-date-grid">
+          <div class="navy-select-wrap">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><path d="M14 6a6 6 0 0 1 6 6v3"/></svg>
+            <select id="pcSiteSelect" aria-label="零用金工地" onchange="onPcSiteChange()"></select>
+          </div>
+          <div class="navy-date-wrap">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <input id="pcDate" type="date" aria-label="零用金日期">
+          </div>
+        </div>
+
+        <div class="pc-navy-balance-row">
+          <div class="pc-balance-inline">
+            <span class="pc-balance-label">目前結餘</span>
+            <span id="pcBalanceVal" class="pc-balance-val">$--</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+            <a id="pcDetailLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-navy-link" style="display:none;">
+              <span>查看明細</span>
+              <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+            <a id="pcSheetLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-navy-link" style="display:none;">
+              <span>查看總表</span>
+              <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+            </a>
+          </div>
+        </div>
+
         <div class="pc-stats-row">
           <span>總存入 <span id="pcTotalInVal" class="pc-stat-in">$--</span></span>
           <span>|</span>
           <span>總支出 <span id="pcTotalOutVal" class="pc-stat-out">$--</span></span>
         </div>
-        <div id="pcSiteChips" class="pc-site-chips"></div>
       </div>
+    </header>
 
-      <div class="pc-form-card">
+    <!-- 系統設定與工地管理展開區 -->
+    <div id="settingsPanel" class="settings-panel">
+      <div class="settings-header">
+        <h2>系統與工地設定</h2>
+        <button type="button" class="btn-icon" onclick="toggleSettingsPanel()" aria-label="關閉設定">關閉</button>
+      </div>
+      <div class="config-section">
+        <label for="gasUrl" class="config-title">1. Google Apps Script 後端網址</label>
+        <input id="gasUrl" type="text" placeholder="貼上 Apps Script exec 網址">
+        <button type="button" onclick="saveConfig()" class="btn-secondary">儲存後端網址</button>
+      </div>
+      <div class="config-section">
+        <div class="config-title">2. 目前已設定的工地清單</div>
+        <div id="siteListContainer" class="site-list"></div>
+      </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="main-content">
+      <!-- 施工日誌分頁 -->
+      <div id="dailyLogView" class="view-panel">
+        <!-- 當日雲端既有紀錄詳情（點擊「查看」展開） -->
+        <div id="existingLogBox" class="existing-log-box">
+          <div class="existing-log-header">
+            <span class="existing-log-title">當日雲端既有紀錄</span>
+            <button id="btnRefreshDay" type="button" class="btn-refresh-day" onclick="fetchCurrentDayLog(true)">
+              <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              <span>重新查詢</span>
+            </button>
+          </div>
+          <div id="existingLogBody" class="existing-log-body">讀取中...</div>
+        </div>
+
+        <!-- 語音／文字輸入與解析 -->
+        <div class="voice-bar">
+          <button id="micBtn" type="button" onclick="handleBtnClick()" class="voice-mic-btn" title="點擊語音速記" aria-label="語音輸入">
+            <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </button>
+          <input id="voiceText" type="text" class="voice-input" placeholder="語音或輸入速記（例：木工2人釘天花板）">
+          <button type="button" onclick="reParseManual()" class="voice-parse-btn">解析</button>
+        </div>
+
+        <!-- 可編輯的解析結果 -->
+        <div class="section-header-row">
+          <h2 class="section-title">本次解析結果</h2>
+          <span id="parsedStateBadge" class="status-chip">可手動編輯</span>
+        </div>
+
+        <div class="form-stack">
+          <div class="field-row">
+            <label for="editMainTask" class="field-label">施工項目</label>
+            <input id="editMainTask" type="text" placeholder="輸入施工項目（例：木作隔間）" oninput="syncEditableToParsedResult()">
+          </div>
+          <div class="field-row">
+            <label for="editSubTask" class="field-label">配合項目</label>
+            <input id="editSubTask" type="text" placeholder="選填" oninput="syncEditableToParsedResult()">
+          </div>
+        </div>
+
+        <!-- 工種與出工人數 -->
+        <div class="workers-section">
+          <div class="workers-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="field-label">工種與出工人數</span>
+              <span id="workersSummaryTag" class="workers-summary-badge">合計 0 人</span>
+            </div>
+            <button id="btnToggleAllTrades" type="button" class="btn-text-toggle" onclick="toggleAllTrades()">顯示全部工種</button>
+          </div>
+          <div id="workersEditorGrid" class="workers-grid"></div>
+          <div id="customWorkersRow" class="custom-workers-row" style="display:none;"></div>
+        </div>
+
+        <!-- 備註 -->
+        <div class="field-row">
+          <label for="editNotes" class="field-label">備註</label>
+          <input id="editNotes" type="text" placeholder="選填" oninput="syncEditableToParsedResult()">
+        </div>
+
+        <!-- 清除輸入與清空當日（與底部儲存拉開距離） -->
+        <div class="utility-action-row">
+          <button id="delBtn" type="button" onclick="deleteDayLog()" class="btn-danger-outline" title="清空該日期所有紀錄">
+            <svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>清空當日紀錄</span>
+          </button>
+          <button type="button" onclick="clearDailyInputs()" class="btn-clear-input">
+            <svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>清除輸入</span>
+          </button>
+        </div>
+
+        <!-- 追加紀錄／覆蓋當日 -->
+        <div class="mode-radio-group">
+          <div class="mode-radio-row">
+            <button id="btnModeAppend" type="button" onclick="setWriteMode('append')" class="radio-option active">
+              <span class="radio-circle"></span>
+              <span>追加紀錄</span>
+            </button>
+            <button id="btnModeOverwrite" type="button" onclick="setWriteMode('overwrite')" class="radio-option danger-mode">
+              <span class="radio-circle"></span>
+              <span>覆蓋當日</span>
+            </button>
+          </div>
+          <div id="modeHelpText" class="helper-text">保留原有紀錄，僅追加本次內容。</div>
+        </div>
+      </div><!-- /dailyLogView -->
+
+      <!-- 零用金分頁 -->
+      <div id="pettyCashView" class="view-panel" style="display:none;">
+        <!-- 各工地支出（預設收合） -->
+        <div id="pcSitesCollapse" class="collapsible-card">
+          <button type="button" class="collapsible-trigger" onclick="togglePcSitesCollapse()">
+            <span>各工地支出</span>
+            <svg class="icon chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="collapsible-body">
+            <div id="pcSiteChips" class="pc-site-list">
+              <div class="files-empty" style="padding:12px;">尚無各工地支出資料</div>
+            </div>
+            <button type="button" class="btn-view-all-sites" onclick="resetPcSiteFilter()">查看全部明細</button>
+          </div>
+        </div>
+
+        <!-- 編輯既有列位提示 -->
         <div id="pcEditBanner" class="pc-edit-banner">
-          <span id="pcEditBannerText">✏️ 正在編輯第 -- 列紀錄</span>
+          <span id="pcEditBannerText">正在編輯紀錄</span>
           <button type="button" class="pc-edit-cancel" onclick="cancelPettyCashEdit()">取消編輯</button>
         </div>
 
-        <div class="pc-top-row">
-          <select id="pcSiteSelect" onchange="onPcSiteChange()"></select>
-          <input id="pcDate" type="date">
-        </div>
-
-        <div class="pc-type-tabs">
-          <button id="pcTypeHardware" type="button" class="pc-type-tab active" onclick="setPettyCashType('hardware')">🔧 五金雜支</button>
-          <button id="pcTypeLabor" type="button" class="pc-type-tab" onclick="setPettyCashType('labor')">👷 點工</button>
-          <button id="pcTypeDeposit" type="button" class="pc-type-tab" onclick="setPettyCashType('deposit')">💵 存入</button>
-        </div>
-
-        <div class="pc-voice-bar">
-          <button id="pcMicBtn" type="button" class="pc-mic-btn" onclick="togglePettyCashVoice()" title="語音速記零用金">
-            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+        <!-- 五金雜支／點工／存入 -->
+        <div class="pc-type-radios">
+          <button id="pcTypeHardware" type="button" class="radio-option active" onclick="setPettyCashType('hardware')">
+            <span class="radio-circle"></span>
+            <span>五金雜支</span>
           </button>
-          <input id="pcVoiceInput" type="text" class="pc-voice-input" placeholder="語音/輸入速記（例：世界五金 大米袋 263元）">
-          <button type="button" class="pc-voice-parse-btn" onclick="applyPettyCashVoiceText()">解析</button>
+          <button id="pcTypeLabor" type="button" class="radio-option" onclick="setPettyCashType('labor')">
+            <span class="radio-circle"></span>
+            <span>點工</span>
+          </button>
+          <button id="pcTypeDeposit" type="button" class="radio-option" onclick="setPettyCashType('deposit')">
+            <span class="radio-circle"></span>
+            <span>存入</span>
+          </button>
         </div>
 
-        <div id="pcVendorGroup" class="pc-field">
-          <label>商號</label>
-          <input id="pcVendor" type="text" placeholder="例：世界五金、十大行（可留空）">
-          <div id="pcVendorChips" class="pc-vendor-chips"></div>
+        <!-- 語音／文字輸入與解析 -->
+        <div class="voice-bar">
+          <button id="pcMicBtn" type="button" class="voice-mic-btn" onclick="togglePettyCashVoice()" title="語音速記零用金" aria-label="語音輸入零用金">
+            <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </button>
+          <input id="pcVoiceInput" type="text" class="voice-input" placeholder="語音或輸入速記（例：世界五金 大米袋 350元）">
+          <button type="button" class="voice-parse-btn" onclick="applyPettyCashVoiceText()">解析</button>
         </div>
 
-        <div id="pcLaborGroup" class="pc-field" style="display:none;">
+        <!-- 金額（獨立一行並放大） -->
+        <div id="pcAmountField" class="field-row">
+          <label id="pcAmountLabel" for="pcAmount" class="field-label">金額</label>
+          <input id="pcAmount" type="number" min="0" step="0.01" placeholder="0" class="amount-input-lg">
+        </div>
+
+        <!-- 點工試算區塊（選擇點工時顯示） -->
+        <div id="pcLaborGroup" class="form-stack" style="display:none;">
           <div class="pc-labor-box">
-            <div class="pc-field">
-              <label>大工 ($3,700)</label>
+            <div class="pc-labor-field">
+              <label for="pcBigCount">大工 ($3,700)</label>
               <input id="pcBigCount" type="number" min="0" step="0.5" placeholder="0" oninput="updateLaborPreview()">
             </div>
-            <div class="pc-field">
-              <label>小工 ($2,700)</label>
+            <div class="pc-labor-field">
+              <label for="pcSmallCount">小工 ($2,700)</label>
               <input id="pcSmallCount" type="number" min="0" step="0.5" placeholder="0" oninput="updateLaborPreview()">
             </div>
-            <div class="pc-field">
-              <label>車資/加減</label>
+            <div class="pc-labor-field">
+              <label for="pcLaborExtra">車資/加減</label>
               <input id="pcLaborExtra" type="number" step="1" placeholder="0" oninput="updateLaborPreview()">
             </div>
           </div>
           <div id="pcLaborCalc" class="pc-labor-calc">點工合計：$0</div>
         </div>
 
-        <div id="pcSummaryAmountRow" class="pc-field-grid">
-          <div class="pc-field">
-            <label>摘要</label>
-            <input id="pcSummary" type="text" placeholder="例：大米袋50、膠帶">
+        <!-- 商號與常用商號 -->
+        <div id="pcVendorGroup" class="form-stack">
+          <div class="field-row">
+            <label for="pcVendor" class="field-label">商號</label>
+            <input id="pcVendor" type="text" placeholder="例：世界五金、十大行（可留空）" oninput="renderVendorChips(pcDataCache?.vendors || [])">
           </div>
-          <div id="pcAmountField" class="pc-field">
-            <label id="pcAmountLabel">金額</label>
-            <input id="pcAmount" type="number" min="0" step="0.01" placeholder="0">
+          <div class="field-row" style="align-items:start;">
+            <span class="field-label" style="padding-top:6px;">常用商號</span>
+            <div id="pcVendorChips" class="pc-vendor-chips"></div>
           </div>
         </div>
 
-        <div class="pc-field">
-          <label>備註</label>
-          <input id="pcNote" type="text" placeholder="例：已開發票-12月、10/12廢鐵">
+        <!-- 摘要與備註 -->
+        <div class="form-stack">
+          <div class="field-row">
+            <label for="pcSummary" class="field-label">摘要</label>
+            <input id="pcSummary" type="text" placeholder="例：大米袋、膠帶">
+          </div>
+          <div class="field-row">
+            <label for="pcNote" class="field-label">備註</label>
+            <input id="pcNote" type="text" placeholder="選填">
+          </div>
         </div>
 
-        <button id="pcSubmitBtn" type="button" class="btn-submit" onclick="submitPettyCash()">💾 儲存零用金紀錄</button>
-      </div>
+        <!-- 清除輸入 -->
+        <div class="utility-action-row" style="justify-content:flex-end;">
+          <button type="button" onclick="clearPettyCashInputs()" class="btn-clear-input">
+            <svg class="icon" viewBox="0 0 24 24" style="width:18px;height:18px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span>清除輸入</span>
+          </button>
+        </div>
 
-      <div class="pc-list-section">
-        <div class="pc-list-header">
-          <h3>近期明細 <span id="pcListCount" style="font-size:11px; color:#64748b; font-weight:500;"></span></h3>
-          <select id="pcFilterSite" onchange="renderPettyCashList()">
-            <option value="">全部工地</option>
-          </select>
+        <!-- 近期明細與工地篩選 -->
+        <div class="pc-list-section">
+          <div class="pc-list-header">
+            <h3>近期明細 <span id="pcListCount" class="pc-list-count"></span></h3>
+            <select id="pcFilterSite" class="pc-filter-select" aria-label="篩選工地" onchange="renderPettyCashList()">
+              <option value="">全部工地</option>
+            </select>
+          </div>
+          <div id="pcTxList" class="pc-tx-list">
+            <div class="files-empty">載入中...</div>
+          </div>
         </div>
-        <div id="pcTxList" class="pc-tx-list">
-          <div class="files-empty">載入中...</div>
-        </div>
-      </div>
-    </div><!-- /pettyCashView -->
+      </div><!-- /pettyCashView -->
+    </main>
+
+    <!-- 底部固定儲存列 -->
+    <div id="stickyBottomBar" class="sticky-bottom-bar">
+      <button id="sendBtn" type="button" onclick="sendToCloud()" class="btn-submit">追加並儲存</button>
+      <button id="pcSubmitBtn" type="button" onclick="submitPettyCash()" class="btn-submit" style="display:none;">儲存支出</button>
+    </div>
   </div>
 
   <!-- 案件檔案總覽彈窗 -->
@@ -410,56 +2069,60 @@
     <div class="modal-sheet">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h2>📂 所有案件檔案</h2>
+          <h2>所有案件檔案</h2>
           <span id="filesSyncMeta" class="modal-sync-meta">載入中...</span>
         </div>
         <div class="modal-header-actions">
           <button type="button" class="btn-new-site-modal" onclick="openCreateSiteModal()">+ 開新案</button>
-          <button id="btnSyncFiles" type="button" class="btn-icon" onclick="syncDriveFiles(true)">🔄 同步</button>
-          <button type="button" class="btn-icon" onclick="closeFilesModal()">✕</button>
+          <button id="btnSyncFiles" type="button" class="btn-icon" onclick="syncDriveFiles(true)">同步</button>
+          <button type="button" class="btn-icon" onclick="closeFilesModal()" aria-label="關閉">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
       </div>
       <div class="modal-body">
         <div id="driveFolderLinks" class="drive-folder-links"></div>
-        <button id="btnSyncMaster" type="button" class="btn-sync-master" onclick="triggerMasterSync()">📊 立即同步《全案場總表》</button>
+        <button id="btnSyncMaster" type="button" class="btn-sync-master" onclick="triggerMasterSync()">立即同步《全案場總表》</button>
         <div id="filesNotice" class="files-notice"></div>
-        <input id="filesSearchInput" type="text" placeholder="🔍 搜尋案場或檔案名稱..." oninput="renderFilesList()">
+        <input id="filesSearchInput" type="text" placeholder="搜尋案場或檔案名稱..." oninput="renderFilesList()">
         <div class="files-tabs">
-          <button id="tabActive" type="button" class="files-tab active" onclick="switchFilesTab('active')">🚧 進行中 (0)</button>
-          <button id="tabCompleted" type="button" class="files-tab" onclick="switchFilesTab('completed')">✅ 已完工 (0)</button>
-          <button id="tabReference" type="button" class="files-tab" onclick="switchFilesTab('reference')">📋 總表範本 (0)</button>
+          <button id="tabActive" type="button" class="files-tab active" onclick="switchFilesTab('active')">進行中 (0)</button>
+          <button id="tabCompleted" type="button" class="files-tab" onclick="switchFilesTab('completed')">已完工 (0)</button>
+          <button id="tabReference" type="button" class="files-tab" onclick="switchFilesTab('reference')">總表範本 (0)</button>
         </div>
         <div id="filesListContainer" class="files-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- ➕ 從範本開新工地彈窗 -->
+  <!-- 從範本開新工地彈窗 -->
   <div id="createSiteModal" class="modal-overlay" onclick="if(event.target.id==='createSiteModal') closeCreateSiteModal()">
     <div class="modal-sheet">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h2>➕ 從範本建立新工地</h2>
+          <h2>從範本建立新工地</h2>
           <span class="modal-sync-meta">複製雲端範本並自動填入開工日與工項</span>
         </div>
-        <button type="button" class="btn-icon" onclick="closeCreateSiteModal()">✕</button>
+        <button type="button" class="btn-icon" onclick="closeCreateSiteModal()" aria-label="關閉">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="pc-field">
-          <label>工地名稱（必填，將自動命名為 日誌-名稱）</label>
+          <label for="csSiteName">工地名稱（必填，將自動命名為 日誌-名稱）</label>
           <input id="csSiteName" type="text" placeholder="例：三重捷運路">
         </div>
         <div class="pc-field">
-          <label>選擇範本</label>
+          <label for="csTemplateSelect">選擇範本</label>
           <select id="csTemplateSelect" onchange="loadTemplateHeadersForCreate()"></select>
         </div>
         <div class="pc-field-grid">
           <div class="pc-field">
-            <label>開工日期（填入第一天 B4）</label>
+            <label for="csStartDate">開工日期（填入第一天 B4）</label>
             <input id="csStartDate" type="date">
           </div>
           <div class="pc-field">
-            <label>語音關鍵字（逗號分隔）</label>
+            <label for="csKeywords">語音關鍵字（逗號分隔）</label>
             <input id="csKeywords" type="text" placeholder="例：三重,捷運">
           </div>
         </div>
@@ -471,20 +2134,22 @@
           <label>常用替換工種快選</label>
           <div id="csTradeChips" class="quick-trade-chips"></div>
         </div>
-        <button id="csSubmitBtn" type="button" class="btn-submit" onclick="submitCreateSite()">🚀 建立新工地並加入速記</button>
+        <button id="csSubmitBtn" type="button" class="btn-submit" onclick="submitCreateSite()">建立新工地並加入速記</button>
       </div>
     </div>
   </div>
 
-  <!-- 🛠️ 修改現有工地工項彈窗 -->
+  <!-- 修改現有工地工項彈窗 -->
   <div id="editHeadersModal" class="modal-overlay" onclick="if(event.target.id==='editHeadersModal') closeEditHeadersModal()">
     <div class="modal-sheet">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h2 id="ehTitle">🛠️ 修改工地工項</h2>
+          <h2 id="ehTitle">修改工地工項</h2>
           <span class="modal-sync-meta">調整試算表 D1～L1 欄位標題（同步總表時自動對齊）</span>
         </div>
-        <button type="button" class="btn-icon" onclick="closeEditHeadersModal()">✕</button>
+        <button type="button" class="btn-icon" onclick="closeEditHeadersModal()" aria-label="關閉">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div id="ehStatus" class="files-notice"></div>
@@ -493,7 +2158,7 @@
           <label>常用替換工種快選（先點選上方格子再點此填入）</label>
           <div id="ehTradeChips" class="quick-trade-chips"></div>
         </div>
-        <button id="ehSubmitBtn" type="button" class="btn-submit" onclick="submitEditHeaders()">💾 儲存工項設定</button>
+        <button id="ehSubmitBtn" type="button" class="btn-submit" onclick="submitEditHeaders()">儲存工項設定</button>
       </div>
     </div>
   </div>
@@ -507,6 +2172,9 @@
     let currentFilesTab = 'active';
     let cloudFilesData = null;
     let dayLogReqSeq = 0;
+    let showAllTrades = false;
+    let showAllVendors = false;
+    let currentDayExistingWorkers = 0;
 
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyD2Sc4ZVwMoyr6pWcWXBZemDV12baevG9UF0hjpH3GwKydnIwy50GS7ApTKAuCb8-8uA/exec';
     const DRIVE_FILES_CACHE_KEY = 'cached_drive_files_v1';
@@ -580,6 +2248,47 @@
       localStorage.setItem(SITE_KEYWORDS_MAP_KEY, JSON.stringify(map));
     }
 
+    // ── 右上角更多選單與手機鍵盤偵測 ──
+    function toggleMoreMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('moreMenuDropdown');
+      const btn = document.getElementById('btnMoreMenu');
+      const isOpen = menu.classList.toggle('open');
+      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function closeMoreMenu() {
+      const menu = document.getElementById('moreMenuDropdown');
+      const btn = document.getElementById('btnMoreMenu');
+      if (menu) menu.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('moreMenuDropdown');
+      const btn = document.getElementById('btnMoreMenu');
+      if (menu && menu.classList.contains('open') && !menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
+        closeMoreMenu();
+      }
+    });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        const isKeyboard = window.visualViewport.height < window.innerHeight * 0.75;
+        document.body.classList.toggle('keyboard-open', isKeyboard);
+      });
+    }
+
+    function manualSyncCurrentTab() {
+      document.getElementById('statusTag').innerText = '同步中...';
+      if (currentAppTab === 'daily') {
+        syncDriveFiles(true);
+        fetchCurrentDayLog(true);
+      } else {
+        fetchPettyCash(true);
+      }
+    }
+
     window.onload = () => {
       document.getElementById('gasUrl').value = getGasUrl();
       loadSites();
@@ -587,6 +2296,7 @@
       setTargetDate(new Date());
       const pcDateEl = document.getElementById('pcDate');
       if (pcDateEl) pcDateEl.value = document.getElementById('logDate').value;
+      renderWorkersEditor();
       renderVendorChips();
       setWriteMode('append');
       initSpeech();
@@ -608,7 +2318,6 @@
         sitesList = [...DEFAULT_SITES];
         saveSitesToStorage();
       }
-      // 把本機既有關鍵字寫入對照表，供雲端同步時沿用
       sitesList.forEach(s => {
         if (s.sheetId && Array.isArray(s.keywords) && s.keywords.length) {
           saveSiteKeywords(s.sheetId, s.keywords);
@@ -628,40 +2337,6 @@
       return match ? match[1] : str;
     }
 
-    function addNewSite() {
-      const name = document.getElementById('newSiteName').value.trim();
-      const kwRaw = document.getElementById('newSiteKeywords').value.trim();
-      const urlRaw = document.getElementById('newSiteSheetUrl').value.trim();
-
-      if (!name) return alert('請輸入工地名稱！');
-      if (!urlRaw) return alert('請貼上該工地的 Google 試算表網址或 ID！');
-
-      const sheetId = extractSheetId(urlRaw);
-      const keywords = kwRaw
-        ? kwRaw.split(/[,，、\s]+/).map(k => k.trim()).filter(Boolean)
-        : [name];
-      if (!keywords.includes(name)) keywords.unshift(name);
-
-      saveSiteKeywords(sheetId, keywords);
-
-      // 若名稱或 sheetId 已存在則更新，否則新增（標記 manualPinned 避免被自動同步移除）
-      const existingIdx = sitesList.findIndex(s => s.sheetId === sheetId || s.name === name);
-      const entry = { name, keywords, sheetId, manualPinned: true };
-      if (existingIdx >= 0) {
-        sitesList[existingIdx] = entry;
-      } else {
-        sitesList.push(entry);
-      }
-
-      saveSitesToStorage();
-      document.getElementById('newSiteName').value = '';
-      document.getElementById('newSiteKeywords').value = '';
-      document.getElementById('newSiteSheetUrl').value = '';
-      document.getElementById('siteSelect').value = name;
-      onSiteSelectChange();
-      alert(`✅ 已成功新增工地【${name}】！`);
-    }
-
     function removeSite(idx) {
       if (sitesList.length <= 1) return alert('至少需保留一個工地！');
       const targetName = sitesList[idx].name;
@@ -679,26 +2354,24 @@
       selectEl.innerHTML = '';
 
       sitesList.forEach((site, idx) => {
-        // 渲染設定區清單
         const item = document.createElement('div');
         item.className = 'site-item';
         const sheetUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(site.sheetId)}/edit`;
         item.innerHTML = `
           <div class="site-item-info">
             <span class="site-item-name">${escapeHtml(site.name)}</span>
-            <span class="site-item-sub">關鍵字：${escapeHtml(site.keywords.join('、'))} | ID：${escapeHtml(site.sheetId.slice(0, 10))}...</span>
+            <span class="site-item-sub">關鍵字：${escapeHtml(site.keywords.join('、'))}</span>
           </div>
           <div class="site-item-actions">
-            <a href="${sheetUrl}" target="_blank" rel="noopener noreferrer" class="btn-open-site">開啟 ↗</a>
+            <a href="${sheetUrl}" target="_blank" rel="noopener noreferrer" class="btn-open-site">開啟</a>
             <button type="button" class="btn-remove-site" onclick="removeSite(${idx})">移除</button>
           </div>
         `;
         listEl.appendChild(item);
 
-        // 渲染卡片下拉選單
         const opt = document.createElement('option');
         opt.value = site.name;
-        opt.textContent = `案名：${site.name}`;
+        opt.textContent = site.name;
         selectEl.appendChild(opt);
       });
 
@@ -725,7 +2398,6 @@
         ...data.completed.map(f => f.id),
         ...data.reference.map(f => f.id)
       ]);
-      // 將使用者自行新增在本機清單中的工地也納入備援清單
       sitesList.forEach(s => {
         if (s.sheetId && !knownIds.has(s.sheetId)) {
           data.active.unshift({
@@ -768,7 +2440,6 @@
       document.getElementById('filesModal').classList.add('open');
       document.getElementById('filesSearchInput').value = '';
       renderFilesModal();
-      // 開啟時自動在背景向 GAS 同步最新雲端資料夾內容
       syncDriveFiles(false);
     }
 
@@ -805,18 +2476,18 @@
       const completedCount = (data.completed || []).length;
       const refCount = (data.reference || []).length;
 
-      document.getElementById('tabActive').textContent = `🚧 進行中 (${activeCount})`;
-      document.getElementById('tabCompleted').textContent = `✅ 已完工 (${completedCount})`;
-      document.getElementById('tabReference').textContent = `📋 總表範本 (${refCount})`;
+      document.getElementById('tabActive').textContent = `進行中 (${activeCount})`;
+      document.getElementById('tabCompleted').textContent = `已完工 (${completedCount})`;
+      document.getElementById('tabReference').textContent = `總表範本 (${refCount})`;
 
       const metaEl = document.getElementById('filesSyncMeta');
       metaEl.textContent = data.syncedAt ? `雲端同步：${data.syncedAt}` : '目前顯示本機清單（尚未同步雲端）';
 
       const folderLinksEl = document.getElementById('driveFolderLinks');
       const mainUrl = (data.mainFolder && data.mainFolder.url) ? data.mainFolder.url : DEFAULT_DRIVE_SEARCH_URL;
-      let folderHtml = `<a href="${escapeHtml(mainUrl)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link primary">☁️ 開啟「施工日誌」資料夾 ↗</a>`;
+      let folderHtml = `<a href="${escapeHtml(mainUrl)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link primary">開啟「施工日誌」資料夾</a>`;
       if (data.completedFolder && data.completedFolder.url) {
-        folderHtml += `<a href="${escapeHtml(data.completedFolder.url)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link">📦 開啟「已完工」資料夾 ↗</a>`;
+        folderHtml += `<a href="${escapeHtml(data.completedFolder.url)}" target="_blank" rel="noopener noreferrer" class="drive-folder-link">開啟「已完工」資料夾</a>`;
       }
       folderLinksEl.innerHTML = folderHtml;
 
@@ -856,7 +2527,7 @@
             ${existingSite ? '<span class="file-badge-synced">已在速記清單</span>' : ''}
           </div>
           <div class="file-card-actions">
-            <a href="${escapeHtml(sheetUrl)}" target="_blank" rel="noopener noreferrer" class="btn-file-open">📄 開啟試算表 ↗</a>
+            <a href="${escapeHtml(sheetUrl)}" target="_blank" rel="noopener noreferrer" class="btn-file-open">開啟試算表</a>
           </div>
         `;
 
@@ -864,14 +2535,14 @@
           const btnHeaders = document.createElement('button');
           btnHeaders.type = 'button';
           btnHeaders.className = 'btn-file-headers';
-          btnHeaders.textContent = '🛠️ 工項';
+          btnHeaders.textContent = '工項設定';
           btnHeaders.onclick = () => openEditHeadersModal(file.id, file.siteName || file.name);
           card.querySelector('.file-card-actions').appendChild(btnHeaders);
 
           const btnUse = document.createElement('button');
           btnUse.type = 'button';
           btnUse.className = 'btn-file-use' + (existingSite ? ' added' : '');
-          btnUse.textContent = existingSite ? '切到此案' : '＋加入速記';
+          btnUse.textContent = existingSite ? '切到此案' : '加入速記';
           btnUse.onclick = () => useFileInQuickLog(file.id, file.siteName || file.name);
           card.querySelector('.file-card-actions').appendChild(btnUse);
         }
@@ -898,7 +2569,7 @@
       document.getElementById('siteSelect').value = cleanName;
       onSiteSelectChange();
       renderFilesList();
-      alert(`✅ 已將【${cleanName}】加入速記清單並切換為目前案場！`);
+      alert(`已將【${cleanName}】加入速記清單並切換為目前案場！`);
       closeFilesModal();
     }
 
@@ -912,7 +2583,6 @@
       const activeIds = new Set();
       const nextSites = [];
 
-      // 1. 優先放入雲端「進行中」資料夾的所有案場
       resp.active.forEach(file => {
         if (!file || !file.id) return;
         activeIds.add(file.id);
@@ -926,7 +2596,6 @@
         nextSites.push({ name: siteName, keywords, sheetId: file.id, fromCloud: true });
       });
 
-      // 2. 保留使用者手動釘選（例如從設定新增、或手動將已完工案場暫時加回速記）的項目
       sitesList.forEach(s => {
         if (s.manualPinned && s.sheetId && !activeIds.has(s.sheetId)) {
           nextSites.push(s);
@@ -939,7 +2608,6 @@
       sitesList = nextSites;
       saveSitesToStorage();
 
-      // 若原本選取的案場還在清單中則維持選取；若已移入已完工則自動切換為第一個進行中案場並重查當日
       const selectEl = document.getElementById('siteSelect');
       const matched = sitesList.find(s => s.sheetId === prevSheetId);
       if (matched) {
@@ -954,6 +2622,7 @@
       const gasUrl = getGasUrl();
       const syncBtn = document.getElementById('btnSyncFiles');
       const metaEl = document.getElementById('filesSyncMeta');
+      const statusTag = document.getElementById('statusTag');
 
       if (!gasUrl) {
         setFilesNotice('尚未設定 GAS 後端網址，目前顯示本機清單。填入 GAS 網址後即可自動同步 Google 雲端資料夾。');
@@ -986,19 +2655,25 @@
         syncActiveSitesFromCloud(resp);
         setFilesNotice('');
         renderFilesModal();
+        if (statusTag && statusTag.innerText !== '聆聽中...') {
+          statusTag.innerText = '已同步';
+        }
       } catch (err) {
         const errMsg = err && err.message ? err.message : String(err);
         if (/permission|DriveApp|授權|authoriz/i.test(errMsg)) {
-          setFilesNotice('⚠️ GAS 尚未完成 Google 雲端硬碟讀取授權：請開啟 Apps Script 編輯器執行一次 authorizeDrive() 並同意權限後再點「同步」。目前先顯示本機備援清單。');
+          setFilesNotice('GAS 尚未完成 Google 雲端硬碟讀取授權：請開啟 Apps Script 編輯器執行一次 authorizeDrive() 並同意權限後再點「同步」。目前先顯示本機備援清單。');
         } else {
-          setFilesNotice(`⚠️ 無法即時同步雲端（${errMsg}），目前顯示快取／本機清單，仍可直接點擊連結開啟雲端。`);
+          setFilesNotice(`無法即時同步雲端（${errMsg}），目前顯示快取／本機清單，仍可直接點擊連結開啟雲端。`);
         }
         renderFilesModal();
+        if (statusTag && statusTag.innerText !== '聆聽中...') {
+          statusTag.innerText = '離線快取';
+        }
         if (isManual) console.warn('syncDriveFiles error:', errMsg);
       } finally {
         if (syncBtn) {
           syncBtn.disabled = false;
-          syncBtn.textContent = '🔄 同步';
+          syncBtn.textContent = '同步';
         }
       }
     }
@@ -1009,7 +2684,7 @@
       const btn = document.getElementById('btnSyncMaster');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '⏳ 正在彙整各案場並更新總表...';
+        btn.textContent = '正在彙整各案場並更新總表...';
       }
       try {
         const sep = gasUrl.includes('?') ? '&' : '?';
@@ -1023,47 +2698,67 @@
         alert(`${resp.message}${detail}\n同步時間：${resp.syncedAt || ''}`);
         syncDriveFiles(false);
       } catch (err) {
-        alert(`⚠️ 總表同步失敗：${err.message || err}`);
+        alert(`總表同步失敗：${err.message || err}`);
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = '📊 立即同步《全案場總表》';
+          btn.textContent = '立即同步《全案場總表》';
         }
       }
     }
 
-    // ── 當日雲端已有紀錄查詢 ──
+    // ── 當日雲端已有紀錄查詢與展開 ──
+    function toggleExistingDetail() {
+      const box = document.getElementById('existingLogBox');
+      if (!box) return;
+      box.classList.toggle('open');
+    }
+
     function renderExistingDayLog(dayLog, customMessage, foundRow = true) {
       const box = document.getElementById('existingLogBox');
       const body = document.getElementById('existingLogBody');
+      const summaryEl = document.getElementById('existingLogSummary');
       if (!box || !body) return;
 
       if (customMessage) {
+        currentDayExistingWorkers = 0;
         box.classList.remove('has-data');
         body.textContent = customMessage;
+        if (summaryEl) summaryEl.textContent = customMessage;
+        updateModeHelpPreview();
         return;
       }
 
       if (!foundRow) {
+        currentDayExistingWorkers = 0;
         box.classList.remove('has-data');
         body.textContent = '此日期尚未建立在該案場日曆列位';
+        if (summaryEl) summaryEl.textContent = '當日已記錄：尚未建立列位';
+        updateModeHelpPreview();
         return;
       }
 
       if (!dayLog || !dayLog.hasData) {
+        currentDayExistingWorkers = 0;
         box.classList.remove('has-data');
-        body.textContent = '尚無紀錄，可直接新增 ✨';
+        body.textContent = '尚無紀錄，可直接新增。';
+        if (summaryEl) summaryEl.textContent = '當日已記錄：尚無紀錄';
+        updateModeHelpPreview();
         return;
       }
 
+      currentDayExistingWorkers = Number(dayLog.totalWorkers) || 0;
       box.classList.add('has-data');
       const parts = [];
+      const summaryParts = [];
       if (dayLog.workers && dayLog.workers.length > 0) {
         const wStr = dayLog.workers.map(w => `${escapeHtml(w.name)} ${escapeHtml(w.count)}人`).join('、');
         parts.push(`<div><strong>已記出工：</strong>${wStr}（共 ${escapeHtml(dayLog.totalWorkers)} 人）</div>`);
+        summaryParts.push(dayLog.workers.map(w => `${w.name} ${w.count} 人`).join('、'));
       }
       if (dayLog.mainTask) {
         parts.push(`<div><strong>已記施工：</strong>${escapeHtml(dayLog.mainTask)}</div>`);
+        summaryParts.push(dayLog.mainTask);
       }
       if (dayLog.subTask) {
         parts.push(`<div><strong>配合項目：</strong>${escapeHtml(dayLog.subTask)}</div>`);
@@ -1072,6 +2767,10 @@
         parts.push(`<div><strong>備註：</strong>${escapeHtml(dayLog.notes)}</div>`);
       }
       body.innerHTML = parts.join('') || '已有紀錄';
+      if (summaryEl) {
+        summaryEl.textContent = `當日已記錄 ${summaryParts.join(' ・ ') || '已有資料'}`;
+      }
+      updateModeHelpPreview();
     }
 
     async function fetchCurrentDayLog(isManual) {
@@ -1101,12 +2800,15 @@
         } catch (e) {
           throw new Error('後端尚未支援當日查詢');
         }
-        if (reqId !== dayLogReqSeq) return; // 已有較新的查詢，略過過期結果
+        if (reqId !== dayLogReqSeq) return;
 
         if (resp.status !== 'success') {
           throw new Error(resp.message || '查詢失敗');
         }
         renderExistingDayLog(resp.dayLog, '', resp.foundRow !== false);
+        if (isManual) {
+          document.getElementById('statusTag').innerText = '已同步';
+        }
       } catch (err) {
         if (reqId !== dayLogReqSeq) return;
         renderExistingDayLog(null, `無法讀取當日紀錄（${err.message || err}）`);
@@ -1133,6 +2835,35 @@
       fetchCurrentDayLog(false);
     }
 
+    function getSessionTotalWorkers() {
+      if (!parsedResult) return 0;
+      let total = Number(parsedResult.otherWorkers) || 0;
+      STANDARD_JOBS_CONFIG.forEach(j => {
+        total += Number((parsedResult.workers || {})[j.name]) || 0;
+      });
+      return Math.round(total * 10) / 10;
+    }
+
+    function updateModeHelpPreview() {
+      const helpEl = document.getElementById('modeHelpText');
+      if (!helpEl) return;
+      const sessionWorkers = getSessionTotalWorkers();
+      if (currentMode === 'append') {
+        helpEl.classList.remove('warn');
+        if (currentDayExistingWorkers > 0 || sessionWorkers > 0) {
+          const combined = Math.round((currentDayExistingWorkers + sessionWorkers) * 10) / 10;
+          helpEl.innerText = `保留原有紀錄（${currentDayExistingWorkers} 人），追加後共 ${combined} 人。`;
+        } else {
+          helpEl.innerText = '保留原有紀錄，僅追加本次內容。';
+        }
+      } else {
+        helpEl.classList.add('warn');
+        helpEl.innerText = sessionWorkers > 0
+          ? `注意：儲存時將取代該日期雲端既有紀錄（本次 ${sessionWorkers} 人）。`
+          : '注意：儲存時將取代該日期雲端既有紀錄。';
+      }
+    }
+
     function setWriteMode(mode) {
       currentMode = mode;
       const btnAppend = document.getElementById('btnModeAppend');
@@ -1140,17 +2871,18 @@
       const sendBtn = document.getElementById('sendBtn');
 
       if (mode === 'append') {
-        btnAppend.className = 'mode-btn active-append';
-        btnOverwrite.className = 'mode-btn';
-        sendBtn.innerText = '➕ 累加儲存至雲端';
-        sendBtn.style.backgroundColor = '#1e293b';
+        btnAppend.classList.add('active');
+        btnOverwrite.classList.remove('active');
+        sendBtn.innerText = '追加並儲存';
+        sendBtn.classList.remove('overwrite');
       } else {
-        btnAppend.className = 'mode-btn';
-        btnOverwrite.className = 'mode-btn active-overwrite';
-        sendBtn.innerText = '✏️ 覆蓋修正至雲端';
-        sendBtn.style.backgroundColor = '#c2410c';
+        btnAppend.classList.remove('active');
+        btnOverwrite.classList.add('active');
+        sendBtn.innerText = '覆蓋並儲存';
+        sendBtn.classList.add('overwrite');
       }
       if (parsedResult) parsedResult.mode = mode;
+      updateModeHelpPreview();
     }
 
     function setTargetDate(dateObj) {
@@ -1185,8 +2917,7 @@
         recognition.onstart = () => {
           isRecording = true;
           document.getElementById('micBtn').classList.add('recording');
-          const btnTextEl = document.getElementById('btnText');
-          if (btnTextEl) btnTextEl.innerText = '正在聆聽...';
+          document.getElementById('syncStatusBtn').classList.add('recording');
           document.getElementById('statusTag').innerText = '聆聽中...';
         };
 
@@ -1222,11 +2953,147 @@
     function stopRecordingUI() {
       isRecording = false;
       document.getElementById('micBtn').classList.remove('recording');
-      const btnTextEl = document.getElementById('btnText');
-      if (btnTextEl) btnTextEl.innerText = '點擊說話';
+      document.getElementById('syncStatusBtn').classList.remove('recording');
       if (document.getElementById('statusTag').innerText === '聆聽中...') {
-        document.getElementById('statusTag').innerText = '極速';
+        document.getElementById('statusTag').innerText = '已同步';
       }
+    }
+
+    // ── 可編輯欄位與工種人數渲染 ──
+    function ensureParsedResultInitialized() {
+      if (parsedResult) return parsedResult;
+      const selectedName = document.getElementById('siteSelect')?.value || '';
+      const siteObj = sitesList.find(s => s.name === selectedName) || sitesList[0];
+      const workers = {};
+      STANDARD_JOBS_CONFIG.forEach(j => { workers[j.name] = 0; });
+      parsedResult = {
+        site: siteObj ? siteObj.name : selectedName,
+        sheetId: siteObj ? siteObj.sheetId : '',
+        date: document.getElementById('logDate')?.value || '',
+        mode: currentMode,
+        workers: workers,
+        customWorkers: {},
+        otherWorkers: 0,
+        otherDetails: '',
+        mainTask: '',
+        subTask: '',
+        notes: ''
+      };
+      return parsedResult;
+    }
+
+    function toggleAllTrades() {
+      showAllTrades = !showAllTrades;
+      const btn = document.getElementById('btnToggleAllTrades');
+      if (btn) btn.innerText = showAllTrades ? '收合工種' : '顯示全部工種';
+      renderWorkersEditor();
+    }
+
+    function renderWorkersEditor() {
+      const grid = document.getElementById('workersEditorGrid');
+      const customRow = document.getElementById('customWorkersRow');
+      const summaryTag = document.getElementById('workersSummaryTag');
+      if (!grid) return;
+
+      const workers = parsedResult ? (parsedResult.workers || {}) : {};
+      const customWorkers = parsedResult ? (parsedResult.customWorkers || {}) : {};
+      const otherWorkers = parsedResult ? (Number(parsedResult.otherWorkers) || 0) : 0;
+
+      const activeJobs = STANDARD_JOBS_CONFIG.filter(j => (Number(workers[j.name]) || 0) > 0);
+      let jobsToShow = showAllTrades ? STANDARD_JOBS_CONFIG : (activeJobs.length > 0 ? activeJobs : STANDARD_JOBS_CONFIG.slice(0, 4));
+
+      grid.innerHTML = '';
+      let totalCount = otherWorkers;
+
+      STANDARD_JOBS_CONFIG.forEach(j => {
+        totalCount += Number(workers[j.name]) || 0;
+      });
+
+      jobsToShow.forEach(job => {
+        const val = Number(workers[job.name]) || 0;
+        const item = document.createElement('div');
+        item.className = 'worker-item' + (val > 0 ? ' active' : '');
+        item.innerHTML = `
+          <span class="worker-name">${escapeHtml(job.name)}</span>
+          <div class="worker-stepper">
+            <button type="button" class="worker-step-btn" aria-label="減少${escapeHtml(job.name)}人數" onclick="stepWorkerCount('${escapeHtml(job.name)}', -1)">-</button>
+            <input type="number" min="0" step="0.5" class="worker-count-input" value="${val > 0 ? val : ''}" placeholder="0" aria-label="${escapeHtml(job.name)}出工人數" oninput="onWorkerCountInput('${escapeHtml(job.name)}', this.value)">
+            <button type="button" class="worker-step-btn" aria-label="增加${escapeHtml(job.name)}人數" onclick="stepWorkerCount('${escapeHtml(job.name)}', 1)">+</button>
+          </div>
+        `;
+        grid.appendChild(item);
+      });
+
+      if (customRow) {
+        const entries = Object.entries(customWorkers).filter(([, c]) => Number(c) > 0);
+        if (entries.length > 0) {
+          customRow.style.display = 'flex';
+          customRow.innerHTML = entries.map(([name, c]) => `<span class="custom-worker-pill">${escapeHtml(name)}：${c} 人</span>`).join('');
+        } else {
+          customRow.style.display = 'none';
+          customRow.innerHTML = '';
+        }
+      }
+
+      if (summaryTag) {
+        summaryTag.innerText = `合計 ${totalCount} 人`;
+      }
+      updateModeHelpPreview();
+    }
+
+    function stepWorkerCount(jobName, delta) {
+      const pr = ensureParsedResultInitialized();
+      const cur = Number(pr.workers[jobName]) || 0;
+      const next = Math.max(0, Math.round((cur + delta) * 2) / 2);
+      pr.workers[jobName] = next;
+      renderWorkersEditor();
+      updateParsedBadgeState();
+    }
+
+    function onWorkerCountInput(jobName, rawVal) {
+      const pr = ensureParsedResultInitialized();
+      const num = Math.max(0, parseFloat(rawVal) || 0);
+      pr.workers[jobName] = num;
+
+      let totalCount = Number(pr.otherWorkers) || 0;
+      STANDARD_JOBS_CONFIG.forEach(j => {
+        totalCount += Number(pr.workers[j.name]) || 0;
+      });
+      const summaryTag = document.getElementById('workersSummaryTag');
+      if (summaryTag) summaryTag.innerText = `合計 ${totalCount} 人`;
+      updateParsedBadgeState();
+      updateModeHelpPreview();
+    }
+
+    function syncEditableToParsedResult() {
+      const pr = ensureParsedResultInitialized();
+      pr.mainTask = document.getElementById('editMainTask').value.trim();
+      pr.subTask = document.getElementById('editSubTask').value.trim();
+      pr.notes = document.getElementById('editNotes').value.trim();
+      updateParsedBadgeState();
+    }
+
+    function updateParsedBadgeState() {
+      const badge = document.getElementById('parsedStateBadge');
+      if (!badge) return;
+      if (parsedResult) {
+        badge.innerText = '已填入・可修改';
+        badge.classList.add('ready');
+      } else {
+        badge.innerText = '可手動編輯';
+        badge.classList.remove('ready');
+      }
+    }
+
+    function clearDailyInputs() {
+      document.getElementById('voiceText').value = '';
+      document.getElementById('editMainTask').value = '';
+      document.getElementById('editSubTask').value = '';
+      document.getElementById('editNotes').value = '';
+      parsedResult = null;
+      renderWorkersEditor();
+      updateParsedBadgeState();
+      setWriteMode('append');
     }
 
     function reParseManual() {
@@ -1338,18 +3205,12 @@
         notes: otherDetails.length ? `[其他] ${otherDetails.join('、')}` : ""
       };
 
-      // 6. 更新卡片
-      document.getElementById('parsedTask').innerText = parsedResult.mainTask || '(無新增工項文字)';
-
-      let workerList = [];
-      for (const [job, count] of Object.entries(parsedResult.workers)) {
-        if (count > 0) workerList.push(`${job}: ${count}人`);
-      }
-      if (otherWorkers > 0) {
-        workerList.push(`其他: ${otherWorkers}人 (${otherDetails.join('、')})`);
-      }
-      document.getElementById('parsedWorkers').innerText = workerList.length ? workerList.join('、') : '無出工';
-      document.getElementById('parsedNotes').innerText = parsedResult.notes || '無';
+      // 6. 直接填入可編輯欄位
+      document.getElementById('editMainTask').value = parsedResult.mainTask;
+      document.getElementById('editSubTask').value = parsedResult.subTask;
+      document.getElementById('editNotes').value = parsedResult.notes;
+      renderWorkersEditor();
+      updateParsedBadgeState();
 
       // 語音若切換了日期或案場，同步查詢該案場當日既有紀錄以供核對
       fetchCurrentDayLog(false);
@@ -1358,21 +3219,36 @@
     async function sendToCloud() {
       const gasUrl = getGasUrl();
       if (!gasUrl) return alert('請先在設定中填入 GAS 網址！');
-      if (!parsedResult) return alert('尚未有解析資料，請先錄音或手動輸入！');
+
+      // 若使用者直接手動輸入欄位而未按解析，同步取得欄位值
+      const mainVal = document.getElementById('editMainTask').value.trim();
+      const subVal = document.getElementById('editSubTask').value.trim();
+      const notesVal = document.getElementById('editNotes').value.trim();
+      if (!parsedResult && !mainVal && !subVal && !notesVal) {
+        return alert('尚未有施工資料，請先語音／輸入速記或填寫欄位！');
+      }
+      const pr = ensureParsedResultInitialized();
+      pr.mainTask = mainVal;
+      pr.subTask = subVal;
+      pr.notes = notesVal;
 
       const selectedName = document.getElementById('siteSelect').value;
       const siteObj = sitesList.find(s => s.name === selectedName);
-      parsedResult.site = selectedName;
-      parsedResult.sheetId = siteObj ? siteObj.sheetId : '';
-      parsedResult.date = document.getElementById('logDate').value;
-      parsedResult.mode = currentMode;
+      pr.site = selectedName;
+      pr.sheetId = siteObj ? siteObj.sheetId : '';
+      pr.date = document.getElementById('logDate').value;
+      pr.mode = currentMode;
+
+      if (currentMode === 'overwrite') {
+        if (!confirm(`確定要覆蓋【${selectedName}】在 ${pr.date} 的雲端紀錄嗎？`)) return;
+      }
 
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.innerText = '正在同步至試算表...';
       sendBtn.disabled = true;
 
       try {
-        const res = await fetch(gasUrl, { method: 'POST', body: JSON.stringify(parsedResult) });
+        const res = await fetch(gasUrl, { method: 'POST', body: JSON.stringify(pr) });
         const resp = await res.json();
         alert(resp.message || '已完成同步！');
 
@@ -1382,13 +3258,8 @@
           fetchCurrentDayLog(false);
         }
 
-        document.getElementById('voiceText').value = '';
-        parsedResult = null;
-        document.getElementById('parsedTask').innerText = '-';
-        document.getElementById('parsedWorkers').innerText = '-';
-        document.getElementById('parsedNotes').innerText = '-';
-        document.getElementById('statusTag').innerText = '極速';
-        setWriteMode('append');
+        clearDailyInputs();
+        document.getElementById('statusTag').innerText = '已同步';
       } catch (e) {
         alert('已送出請求！請查看試算表對應日期是否已更新。');
         fetchCurrentDayLog(false);
@@ -1436,7 +3307,7 @@
       }
     }
 
-    // ── 💰 零用金整合模組 ──────────────────────────────────────────────
+    // ── 零用金整合模組 ──────────────────────────────────────────────
     const DEFAULT_PC_VENDORS = ['世界五金', '十大行', '建達貨運', '小北', '振宇', '好市多', '全家', '蝦皮'];
     let currentAppTab = 'daily';
     let pcTxType = 'hardware'; // hardware | labor | deposit
@@ -1451,6 +3322,21 @@
       return n < 0 ? `-$${absStr}` : `$${absStr}`;
     }
 
+    function togglePcSitesCollapse() {
+      const card = document.getElementById('pcSitesCollapse');
+      if (card) card.classList.toggle('open');
+    }
+
+    function resetPcSiteFilter() {
+      const filterEl = document.getElementById('pcFilterSite');
+      if (filterEl) {
+        filterEl.value = '';
+        renderPettyCashList();
+      }
+      const listSection = document.getElementById('pcTxList');
+      if (listSection) listSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function syncPettyCashSiteSelect() {
       const pcSelect = document.getElementById('pcSiteSelect');
       if (!pcSelect) return;
@@ -1462,7 +3348,7 @@
       names.forEach(name => {
         const opt = document.createElement('option');
         opt.value = name;
-        opt.textContent = `工地：${name}`;
+        opt.textContent = name;
         pcSelect.appendChild(opt);
       });
 
@@ -1484,21 +3370,26 @@
 
     function toggleSettingsPanel() {
       const panel = document.getElementById('settingsPanel');
-      const btn = document.getElementById('btnSettingsToggle');
-      const isOpen = panel.classList.toggle('open');
-      if (btn) btn.classList.toggle('active', isOpen);
+      panel.classList.toggle('open');
     }
 
     function switchAppTab(tab) {
       currentAppTab = tab;
       const isDaily = tab === 'daily';
       document.getElementById('appTabDaily').classList.toggle('active', isDaily);
+      document.getElementById('appTabDaily').setAttribute('aria-selected', String(isDaily));
       document.getElementById('appTabPetty').classList.toggle('active', !isDaily);
+      document.getElementById('appTabPetty').setAttribute('aria-selected', String(!isDaily));
+
+      document.getElementById('dailyNavySubheader').style.display = isDaily ? 'flex' : 'none';
+      document.getElementById('pettyNavySubheader').style.display = isDaily ? 'none' : 'flex';
       document.getElementById('dailyLogView').style.display = isDaily ? 'flex' : 'none';
       document.getElementById('pettyCashView').style.display = isDaily ? 'none' : 'flex';
 
+      document.getElementById('sendBtn').style.display = isDaily ? 'block' : 'none';
+      document.getElementById('pcSubmitBtn').style.display = isDaily ? 'none' : 'block';
+
       if (!isDaily) {
-        // 共用主畫面的日期與工地
         const dailyDate = document.getElementById('logDate').value;
         if (dailyDate && !pcEditingRowIndex) {
           document.getElementById('pcDate').value = dailyDate;
@@ -1514,6 +3405,18 @@
       }
     }
 
+    function updatePettyCashSubmitText() {
+      const btn = document.getElementById('pcSubmitBtn');
+      if (!btn) return;
+      if (pcEditingRowIndex) {
+        btn.innerText = '儲存修改';
+      } else if (pcTxType === 'deposit') {
+        btn.innerText = '儲存存入';
+      } else {
+        btn.innerText = '儲存支出';
+      }
+    }
+
     function setPettyCashType(type) {
       pcTxType = type;
       document.getElementById('pcTypeHardware').classList.toggle('active', type === 'hardware');
@@ -1524,31 +3427,28 @@
       const vendorGroup = document.getElementById('pcVendorGroup');
       const laborGroup = document.getElementById('pcLaborGroup');
       const amountField = document.getElementById('pcAmountField');
-      const summaryAmountRow = document.getElementById('pcSummaryAmountRow');
       const amountLabel = document.getElementById('pcAmountLabel');
 
       if (type === 'hardware') {
         siteEl.disabled = false;
         vendorGroup.style.display = 'flex';
         laborGroup.style.display = 'none';
-        amountField.style.display = 'flex';
-        summaryAmountRow.style.gridTemplateColumns = '1.35fr 1fr';
-        amountLabel.innerText = '五金金額';
+        amountField.style.display = 'grid';
+        amountLabel.innerText = '金額';
       } else if (type === 'labor') {
         siteEl.disabled = false;
         vendorGroup.style.display = 'none';
         laborGroup.style.display = 'flex';
         amountField.style.display = 'none';
-        summaryAmountRow.style.gridTemplateColumns = '1fr';
         updateLaborPreview();
       } else {
         siteEl.disabled = true;
         vendorGroup.style.display = 'none';
         laborGroup.style.display = 'none';
-        amountField.style.display = 'flex';
-        summaryAmountRow.style.gridTemplateColumns = '1.35fr 1fr';
+        amountField.style.display = 'grid';
         amountLabel.innerText = '存入金額';
       }
+      updatePettyCashSubmitText();
     }
 
     function updateLaborPreview() {
@@ -1559,16 +3459,39 @@
       document.getElementById('pcLaborCalc').innerText = `點工合計：${formatCurrency(total)}`;
     }
 
+    function toggleMoreVendors() {
+      showAllVendors = !showAllVendors;
+      renderVendorChips(pcDataCache?.vendors || []);
+    }
+
     function renderVendorChips(cloudVendors) {
       const container = document.getElementById('pcVendorChips');
       if (!container) return;
-      const merged = [];
+
+      // 依近期明細實際使用頻率排序商號（高頻優先，再補上雲端清單與預設清單）
+      const freq = {};
+      if (pcDataCache && Array.isArray(pcDataCache.items)) {
+        pcDataCache.items.forEach(item => {
+          const v = String(item.vendor || '').trim();
+          if (v && v !== '點工' && item.txType !== 'deposit') {
+            freq[v] = (freq[v] || 0) + 1;
+          }
+        });
+      }
+      const baseList = [];
       (cloudVendors || []).concat(DEFAULT_PC_VENDORS).forEach(v => {
-        if (v && !merged.includes(v)) merged.push(v);
+        if (v && !baseList.includes(v)) baseList.push(v);
       });
+      Object.keys(freq).forEach(v => {
+        if (!baseList.includes(v)) baseList.push(v);
+      });
+      const merged = [...baseList].sort((a, b) => (freq[b] || 0) - (freq[a] || 0));
+
       const currentVendor = document.getElementById('pcVendor')?.value.trim() || '';
       container.innerHTML = '';
-      merged.slice(0, 8).forEach(v => {
+
+      const limit = showAllVendors ? merged.length : 4;
+      merged.slice(0, limit).forEach(v => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'pc-vendor-chip' + (currentVendor === v ? ' selected' : '');
@@ -1579,6 +3502,17 @@
         };
         container.appendChild(btn);
       });
+
+      if (merged.length > 4) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'pc-vendor-more';
+        moreBtn.innerHTML = showAllVendors
+          ? '<span>收合</span>'
+          : '<span>更多</span><svg class="icon" viewBox="0 0 24 24" style="width:14px;height:14px;"><polyline points="6 9 12 15 18 9"/></svg>';
+        moreBtn.onclick = toggleMoreVendors;
+        container.appendChild(moreBtn);
+      }
     }
 
     async function fetchPettyCash(isManual) {
@@ -1593,10 +3527,11 @@
         const data = await res.json();
         if (data.status !== 'success') throw new Error(data.message || '讀取失敗');
         applyPettyCashResponse(data);
+        if (isManual) document.getElementById('statusTag').innerText = '已同步';
       } catch (err) {
         if (isManual) alert(`讀取零用金失敗：${err.message || err}`);
         if (!pcDataCache) {
-          listEl.innerHTML = `<div class="files-empty">⚠️ 無法連線讀取零用金（請確認 GAS 已部署最新版）</div>`;
+          listEl.innerHTML = `<div class="files-empty">無法連線讀取零用金（請確認 GAS 已部署最新版）</div>`;
         }
       }
     }
@@ -1609,23 +3544,49 @@
       document.getElementById('pcTotalOutVal').innerText = formatCurrency(sum.totalOut || 0);
 
       const sheetLink = document.getElementById('pcSheetLink');
-      if (data.sheetUrl) {
-        sheetLink.href = data.sheetUrl;
-        sheetLink.style.display = 'inline-block';
+      const detailLink = document.getElementById('pcDetailLink');
+      if (data.dashboardUrl || data.sheetUrl) {
+        sheetLink.href = data.dashboardUrl || data.sheetUrl;
+        sheetLink.style.display = 'inline-flex';
+      }
+      if (data.detailUrl || data.sheetUrl) {
+        detailLink.href = data.detailUrl || data.sheetUrl;
+        detailLink.style.display = 'inline-flex';
       }
 
       const chipsEl = document.getElementById('pcSiteChips');
       chipsEl.innerHTML = '';
-      (sum.siteTotals || []).forEach(st => {
-        const span = document.createElement('span');
-        span.className = 'pc-site-chip';
-        span.innerText = `${st.site} ${formatCurrency(st.total)}`;
-        chipsEl.appendChild(span);
-      });
+      const siteTotals = sum.siteTotals || [];
+      if (siteTotals.length === 0) {
+        chipsEl.innerHTML = '<div class="files-empty" style="padding:12px;">尚無各工地支出資料</div>';
+      } else {
+        siteTotals.forEach(st => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'pc-site-row';
+          row.innerHTML = `
+            <span class="pc-site-row-left">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+              <span>${escapeHtml(st.site)}</span>
+            </span>
+            <span class="pc-site-row-right">
+              <span>${escapeHtml(formatCurrency(st.total))}</span>
+              <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;color:var(--color-text-secondary);"><polyline points="9 18 15 12 9 6"/></svg>
+            </span>
+          `;
+          row.onclick = () => {
+            const filterEl = document.getElementById('pcFilterSite');
+            if (filterEl) {
+              filterEl.value = st.site;
+              renderPettyCashList();
+            }
+          };
+          chipsEl.appendChild(row);
+        });
+      }
 
       renderVendorChips(data.vendors || []);
 
-      // 更新明細篩選選單
       const filterEl = document.getElementById('pcFilterSite');
       const prevFilter = filterEl.value;
       const siteSet = new Set(['存入']);
@@ -1664,29 +3625,39 @@
         card.className = 'pc-tx-item';
         const isIn = item.subtotal > 0;
         const shortDate = item.date ? item.date.slice(5).replace('-', '/') : '--/--';
-        let vendorTag = item.vendor || '';
+        let typeLabel = '五金';
         if (item.txType === 'labor') {
           const parts = [];
           if (item.big) parts.push(`大${item.big}`);
           if (item.small) parts.push(`小${item.small}`);
-          vendorTag = `點工${parts.length ? '(' + parts.join('') + ')' : ''}`;
+          typeLabel = `點工${parts.length ? '(' + parts.join('') + ')' : ''}`;
         } else if (item.txType === 'deposit') {
-          vendorTag = '存入';
+          typeLabel = '存入';
+        } else if (item.vendor) {
+          typeLabel = item.vendor;
         }
-        const metaLine = [shortDate, item.site, vendorTag].filter(Boolean).join(' · ');
-        const titleLine = item.summary || (item.txType === 'deposit' ? '零用金存入' : (vendorTag || '雜支'));
+        const titleLine = item.summary || (item.txType === 'deposit' ? '零用金存入' : (item.vendor || '雜支'));
 
         card.innerHTML = `
           <div class="pc-tx-main">
-            <div class="pc-tx-meta">${escapeHtml(metaLine)}</div>
+            <div class="pc-tx-top-line">
+              <span>${escapeHtml(shortDate)}</span>
+              <span>|</span>
+              <span>${escapeHtml(item.site)}</span>
+              <span class="pc-tx-badge">${escapeHtml(typeLabel)}</span>
+            </div>
             <div class="pc-tx-title">${escapeHtml(titleLine)}</div>
             ${item.note ? `<div class="pc-tx-note">備註：${escapeHtml(item.note)}</div>` : ''}
           </div>
           <div class="pc-tx-right">
             <div class="pc-tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : ''}${formatCurrency(item.subtotal)}</div>
             <div class="pc-tx-actions">
-              <button type="button" class="pc-tx-btn" onclick="editPettyCashItem(${item.rowIndex})" title="編輯">✏️</button>
-              <button type="button" class="pc-tx-btn del" onclick="deletePettyCashItem(${item.rowIndex})" title="刪除">🗑️</button>
+              <button type="button" class="pc-tx-btn" onclick="editPettyCashItem(${item.rowIndex})" title="編輯" aria-label="編輯紀錄">
+                <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </button>
+              <button type="button" class="pc-tx-btn del" onclick="deletePettyCashItem(${item.rowIndex})" title="刪除" aria-label="刪除紀錄">
+                <svg class="icon" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
             </div>
           </div>
         `;
@@ -1735,7 +3706,6 @@
       let text = document.getElementById('pcVoiceInput').value.trim();
       if (!text) return;
 
-      // 1. 解析日期（昨天 / 前天 / M月D日）
       const d = new Date();
       if (text.includes('昨天')) {
         d.setDate(d.getDate() - 1);
@@ -1752,7 +3722,6 @@
       }
       document.getElementById('pcDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-      // 2. 解析工地
       const pcSelect = document.getElementById('pcSiteSelect');
       for (const s of sitesList) {
         const kws = [s.name, ...(s.keywords || [])];
@@ -1768,7 +3737,6 @@
         text = text.replace(/其他/g, '');
       }
 
-      // 3. 判斷類型：存入 vs 點工 vs 五金
       if (/(存入|入帳|撥款|領款|廢鐵)/.test(text)) {
         setPettyCashType('deposit');
         const amtMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:元|塊|萬)?/);
@@ -1798,7 +3766,6 @@
         return;
       }
 
-      // 五金雜支
       setPettyCashType('hardware');
       const knownVendors = [];
       (pcDataCache?.vendors || []).concat(DEFAULT_PC_VENDORS).forEach(v => {
@@ -1829,6 +3796,11 @@
       document.getElementById('pcSummary').value = text.replace(/^[、,，\s]+|[、,，\s]+$/g, '');
     }
 
+    function clearPettyCashInputs() {
+      document.getElementById('pcVoiceInput').value = '';
+      cancelPettyCashEdit();
+    }
+
     function editPettyCashItem(rowIndex) {
       if (!pcDataCache || !pcDataCache.items) return;
       const item = pcDataCache.items.find(x => x.rowIndex === rowIndex);
@@ -1836,8 +3808,7 @@
 
       pcEditingRowIndex = rowIndex;
       document.getElementById('pcEditBanner').classList.add('show');
-      document.getElementById('pcEditBannerText').innerText = `✏️ 編輯紀錄（${item.date} · ${item.site}）`;
-      document.getElementById('pcSubmitBtn').innerText = '✏️ 儲存修改';
+      document.getElementById('pcEditBannerText').innerText = `正在編輯紀錄（${item.date} · ${item.site}）`;
 
       setPettyCashType(item.txType);
       document.getElementById('pcDate').value = item.date || '';
@@ -1846,7 +3817,7 @@
         if (!Array.from(pcSelect.options).some(o => o.value === item.site)) {
           const opt = document.createElement('option');
           opt.value = item.site;
-          opt.textContent = `工地：${item.site}`;
+          opt.textContent = item.site;
           pcSelect.appendChild(opt);
         }
         pcSelect.value = item.site;
@@ -1872,7 +3843,6 @@
     function cancelPettyCashEdit() {
       pcEditingRowIndex = null;
       document.getElementById('pcEditBanner').classList.remove('show');
-      document.getElementById('pcSubmitBtn').innerText = '💾 儲存零用金紀錄';
       document.getElementById('pcVendor').value = '';
       document.getElementById('pcSummary').value = '';
       document.getElementById('pcAmount').value = '';
@@ -1881,6 +3851,7 @@
       document.getElementById('pcSmallCount').value = '';
       document.getElementById('pcLaborExtra').value = '';
       updateLaborPreview();
+      updatePettyCashSubmitText();
       renderVendorChips(pcDataCache?.vendors || []);
     }
 
@@ -1907,7 +3878,6 @@
       }
 
       const btn = document.getElementById('pcSubmitBtn');
-      const prevText = btn.innerText;
       btn.innerText = '正在同步雲端...';
       btn.disabled = true;
 
@@ -1940,8 +3910,7 @@
         alert(`儲存失敗：${err.message || err}`);
       } finally {
         btn.disabled = false;
-        if (!pcEditingRowIndex) btn.innerText = '💾 儲存零用金紀錄';
-        else btn.innerText = prevText;
+        updatePettyCashSubmitText();
       }
     }
 
@@ -1966,7 +3935,7 @@
       }
     }
 
-    // ── ➕ 從範本開新工地 & 🛠️ 修改工地工項 ─────────────────────────────
+    // ── 從範本開新工地 & 修改工地工項 ─────────────────────────────
     const DEFAULT_9_HEADERS = ['大工', '小工', '隔間', '油漆', '木工', '金屬', '泥作', '機電', '清運'];
     const QUICK_TRADE_OPTIONS = ['空調', '弱電', '玻璃', '防水', '鋁窗', '拆除', '石材', '泥作', '鐵工', '粗工', '清潔'];
     const COL_LETTERS_9 = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'];
@@ -2117,7 +4086,7 @@
         alert(`建立失敗：${err.message || err}`);
       } finally {
         btn.disabled = false;
-        btn.innerText = '🚀 建立新工地並加入速記';
+        btn.innerText = '建立新工地並加入速記';
       }
     }
 
@@ -2127,7 +4096,7 @@
       editingHeaderSheetId = sheetId;
       activeEditSlotIdx = 0;
 
-      document.getElementById('ehTitle').innerText = `🛠️ ${siteName}｜工項設定`;
+      document.getElementById('ehTitle').innerText = `${siteName}｜工項設定`;
       const statusEl = document.getElementById('ehStatus');
       statusEl.innerText = '正在讀取雲端工項表頭...';
       statusEl.classList.add('show');
@@ -2146,7 +4115,7 @@
 
         const hasUsed = (resp.counts || []).some(c => c > 0);
         if (hasUsed) {
-          statusEl.innerText = '⚠️ 標記「已有X人」的欄位已有出工紀錄，建議只替換空白欄位。';
+          statusEl.innerText = '注意：標記「已有X人」的欄位已有出工紀錄，建議只替換空白欄位。';
           statusEl.classList.add('show');
         } else {
           statusEl.classList.remove('show');
@@ -2186,12 +4155,12 @@
         const resp = await res.json();
         if (resp.status !== 'success') throw new Error(resp.message || '更新失敗');
         closeEditHeadersModal();
-        alert(resp.message || '✅ 已更新工地工項！');
+        alert(resp.message || '已更新工地工項！');
       } catch (err) {
         alert(`儲存失敗：${err.message || err}`);
       } finally {
         btn.disabled = false;
-        btn.innerText = '💾 儲存工項設定';
+        btn.innerText = '儲存工項設定';
       }
     }
   </script>
